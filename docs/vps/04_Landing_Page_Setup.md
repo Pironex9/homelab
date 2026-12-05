@@ -132,7 +132,7 @@ Recreating rather than restarting is required because the build deletes and recr
 
 ### Maintenance contract
 
-The stack count is baked in at build time and nothing rebuilds it on a schedule. **After adding or removing any compose stack anywhere in this repository, rebuild this one**, or the published number silently goes stale. The reminder lives in `AGENTS.md` under Codex Workflow, which is the file actually read when a stack is added. The uptime figure needs none of this; it is fetched live and cannot drift.
+The stack count is baked in at build time and nothing rebuilds it on a schedule. **After adding or removing any compose stack anywhere in this repository, rebuild this one**, or the published number silently goes stale. The uptime figure needs none of this; it is fetched live and cannot drift.
 
 ## Caching: `no-cache` on everything that can go stale
 

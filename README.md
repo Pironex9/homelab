@@ -66,7 +66,7 @@ A weekly job restores a Restic snapshot to a scratch directory and compares chec
 - [docker-host](./docs/hosts/docker-host.md) · [adguard](./docs/hosts/adguard.md) · [komodo](./docs/hosts/komodo.md) · [karakeep](./docs/hosts/karakeep.md) · [n8n](./docs/hosts/n8n.md) · [haos](./docs/hosts/haos.md) · [claude-mgmt](./docs/hosts/claude-mgmt.md) · [caddy](./docs/hosts/caddy.md) · [agentos](./docs/hosts/agentos.md) · [k3s-cluster](./docs/hosts/k3s-cluster.md) · [vps](./docs/hosts/vps.md) · [nobara](./docs/hosts/nobara.md) · [winpc](./docs/hosts/winpc.md)
 
 **Infrastructure as code** (the directories, each with its own README):
-- [`compose/`](./compose/) - 32 Compose stacks · [`k8s/`](./k8s/README.md) - Argo CD app-of-apps · [`ansible/`](./ansible/README.md) - K3s config layer · [`scripts/`](./scripts/README.md) - backup and restore verification
+- [`compose/`](./compose/) - 34 Compose stacks · [`k8s/`](./k8s/README.md) - Argo CD app-of-apps · [`ansible/`](./ansible/README.md) - K3s config layer · [`scripts/`](./scripts/README.md) - backup and restore verification
 
 **Setup guides** (how it was built):
 - [Proxmox Initial Setup + Storage](./docs/proxmox/01_Proxmox_VE_9.1_MergerFS_SnapRAID_Installation_Documentation.md)
@@ -100,4 +100,4 @@ A weekly job restores a Restic snapshot to a scratch directory and compares chec
 
 ---
 
-<sub>Last updated: August 2026 | Infrastructure: Proxmox VE 9.1 + K3s v1.36.4 | Services: 32 Compose stacks + 10 Proxmox guests + 3-node K3s cluster</sub>
+<sub>Last updated: August 2026 | Infrastructure: Proxmox VE 9.1 + K3s v1.36.4 | Services: 34 Compose stacks + 10 Proxmox guests + 3-node K3s cluster</sub>

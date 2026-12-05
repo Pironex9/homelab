@@ -2,17 +2,17 @@
 
 ## Structure
 
-One directory per host, one directory per stack under it. 32 Compose Stacks in
+One directory per host, one directory per stack under it. 34 Compose Stacks in
 total, counted the way `CONTEXT.md` defines the unit: a directory holding a
 compose file, in any of its three spellings. `compose/vps/landing/build.sh`
 derives the number the same way and prints it on the public landing page, so a
 stack added here moves that figure on the next build.
 
-### proxmox-lxc-100/ (24)
+### proxmox-lxc-100/ (27)
 Services on LXC 100 (docker-host), the main Docker host:
-- Media: Jellyfin, Radarr, Sonarr, Prowlarr, qBittorrent, Seerr, SuggestArr
+- Media: Jellyfin, Radarr, Sonarr, Prowlarr, qBittorrent, Seerr, SuggestArr, Byparr
 - Books & photos: Immich, Calibre-Web-Automated, Shelfmark
-- Productivity: FreshRSS, Syncthing, BentoPDF, DocuSeal, Form, Dawarich
+- Productivity: FreshRSS, Syncthing, BentoPDF, DocuSeal, Form, Dawarich, Paperless, Pedikur, Haztartas
 - Sites: Homepage, Portfolio, Homelable, Topology
 - Storage & monitoring: Garage (S3, the Longhorn backup target), Scrutiny
 - Notifications: Notifiarr

@@ -190,7 +190,7 @@ services:
 The worse half is what would have happened next: every future code change would have
 deployed the same way, and an app that silently keeps serving the previous version is much
 harder to notice than one that refuses to start. This applies to every self-building stack
-in this repo and is now recorded in `AGENTS.md`.
+in this repo and is now part of the compose conventions.
 
 ### 7. Pangolin evaluates rules first-match-wins, whatever the UI says
 
