@@ -38,6 +38,7 @@ of the move is in
 | uv / uvx | 0.11.6 | Python package runner, used for ha-mcp |
 | git | 2.39.5 | Version control |
 | ripgrep | - | Fast code search, used by Claude Code |
+| Orca server | 1.4.291 | Standalone `orca-server-linux-x64` tarball (bundled Node), see Remote access |
 | kubectl | - | `/usr/local/bin/kubectl`, targets the K3s cluster over Tailscale |
 | pipx | 1.1.0 | apt package, only used to host the Ansible venv |
 | Ansible | core 2.19.12 | `pipx install --include-deps ansible` + `pipx inject ansible netaddr`. **Not** the apt package: Debian 12 ships `ansible-core` 2.14.18 and the `k3s-io/k3s-ansible` collection needs 2.15+ |
@@ -61,7 +62,38 @@ On 2026-12-05 it replaced the earlier setup, and the following were removed from
 this LXC: the tmux session, the code-server container together with Docker and its
 Tailscale Serve proxy, Komodo Periphery, the VS Code Remote-SSH server, the Codex
 CLI, the restricted delegation channel from agentos, and the Rails learning tools
-(Ruby, PostgreSQL, the lesson server on port 8800).
+(Ruby, PostgreSQL, the lesson server on port 8800). Root filesystem use went from
+23 GB to 13 GB. `apt autoremove` was deliberately not run, because it would also
+have taken `sysstat`, `python3-websockets` and `rtmpdump`.
+
+| Item | Value |
+|------|-------|
+| Install | `/opt/orca-server-<version>-linux-x64`, symlinked as `/opt/orca-server`; CLI is `/usr/local/bin/orca-ide` |
+| Unit | `~/.config/systemd/user/orca-serve.service`, lingering enabled for root |
+| Listen | `0.0.0.0:6768`, `--refuse-public`, advertised address `192.168.0.204` |
+| Remote | Tailscale, through the `192.168.0.0/24` subnet route on pve or the node's own tailnet IP |
+
+Pairing and access control:
+
+```bash
+orca-ide pair --address 192.168.0.204            # desktop client
+orca-ide pair --address 192.168.0.204 --mobile   # phone, prints a QR code
+orca-ide pair devices                            # list paired devices
+orca-ide pair revoke <id>
+```
+
+A pairing link gives terminal access as root on the management host, so treat it
+as a secret.
+
+The standalone server has no verified self-update, while the desktop AppImage
+updates itself. To update, unpack the new tarball under `/opt`, repoint
+`/opt/orca-server` and run `systemctl --user restart orca-serve`, which should be
+done when no session is busy. To remove it: `orca-ide serve service uninstall`,
+`loginctl disable-linger root`, then delete the two symlinks and the `/opt`
+directory.
+
+Not yet verified: that the service comes back after a reboot of this LXC, and that
+the phone connects from a mobile network.
 
 ## Network Configuration
 
