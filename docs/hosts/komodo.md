@@ -83,7 +83,6 @@ In v2, Core generates a PKI keypair on startup (`/config/keys/core.key` + `core.
 | Local | `https://periphery:8120` | Docker container (komodo-periphery-1) | Built-in local agent on the komodo LXC |
 | LXC 100 | outbound → `http://192.168.0.105:9120` | systemd `periphery.service` | Main Docker host - most of the stacks |
 | LXC 106 | outbound → `http://192.168.0.105:9120` | systemd `periphery.service` | karakeep |
-| LXC 109 | outbound → `http://192.168.0.105:9120` | systemd `periphery.service` | claude-mgmt, code-server stack |
 | LXC 113 | outbound → `http://192.168.0.105:9120` | systemd `periphery.service` | agentos |
 | Nobara | `https://192.168.0.100:8120` | systemd `periphery.service` | Desktop PC, not 24/7 |
 | VPS | outbound via Tailscale → `http://100.86.108.33:9120` | systemd `periphery.service` | Hetzner VPS - pangolin, landing, uptime-kuma |

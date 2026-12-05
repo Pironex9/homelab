@@ -11,12 +11,12 @@ Per-host reference documentation - current configuration, running services, and 
 - [komodo](./hosts/komodo.md) - Komodo (LXC 105) - GitOps deployment management, Periphery agents
 - [karakeep](./hosts/karakeep.md) - Karakeep (LXC 106) - bookmarking, AI tagging with local Ollama
 - [n8n](./hosts/n8n.md) - n8n (LXC 107) - workflow automation, Claude Code MCP integration
-- [claude-mgmt](./hosts/claude-mgmt.md) - Claude Code management node (LXC 109) - tmux persistent session, code-server (Tailscale-only), GitHub/n8n MCP
+- [claude-mgmt](./hosts/claude-mgmt.md) - Claude Code management node (LXC 109) - Orca server, GitHub/n8n MCP
 - [pocket-id](./hosts/pocket-id.md) - Pocket ID (LXC 114) - OIDC SSO, Alpine, binary install, LAN-only
 - [nobara](./hosts/nobara.md) - Desktop PC - NVIDIA RTX 2060, Ollama GPU node, NFS/SSHFS client
 - [winpc](./hosts/winpc.md) - Windows 11 side of the Nobara dual-boot - in-box OpenSSH, key distribution, the traps that fail silently
 - [caddy](./hosts/caddy.md) - Caddy reverse proxy (LXC 110) - HTTPS for all .lan services, mkcert local CA
-- [agentos](./hosts/agentos.md) - Hermes + Odysseus agentic OS layer (LXC 113) - local Ollama primary, DeepSeek fallback, restricted Claude Code delegation
+- [agentos](./hosts/agentos.md) - Hermes + Odysseus agentic OS layer (LXC 113) - local Ollama primary, DeepSeek fallback
 - [k3s-cluster](./hosts/k3s-cluster.md) - K3s cluster (3x Dell OptiPlex) - the machine reference: hardware, addressing, live state, Tailscale access, node clock sync. The work done on the cluster is under `k3s/`
 - [vps](./hosts/vps.md) - Hetzner VPS (CX23) - Pangolin reverse proxy, Komodo managed via Tailscale
 

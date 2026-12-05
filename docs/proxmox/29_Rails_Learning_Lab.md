@@ -6,6 +6,9 @@
 **Location:** `/opt/rails-lab`
 **URL:** http://192.168.0.110:3300
 
+> **Retired 2026-12-05.** The stack, its volumes and `/opt/rails-lab` were removed.
+> This page is kept as a record of the setup.
+
 A disposable Ruby on Rails 8 + PostgreSQL sandbox used for learning. Not a
 production service: no reverse proxy, no backups, no Komodo management. The
 point is a real app to poke at - `rails console`, migrations, request tracing.

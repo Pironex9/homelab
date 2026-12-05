@@ -21,17 +21,9 @@ Services on LXC 100 (docker-host), the main Docker host:
 Kuma itself moved to the VPS. It has no compose file, so it is not a Compose
 Stack and `build.sh` deliberately does not count it.
 
-One more stack runs on this host without living here: `rails-lab`, at
-`/opt/rails-lab` on LXC 100. That is deliberate and documented in
-[29 - Rails Learning Lab](../docs/proxmox/29_Rails_Learning_Lab.md) - a
-throwaway sandbox with no proxy, no backups and no Komodo management.
-
 ### proxmox-lxc-106/ (1)
 Karakeep on LXC 106, migrated off a community-script source install on
 2026-08-13. AI tagging runs on Gemini, not a local Ollama.
-
-### proxmox-lxc-109/ (1)
-code-server on claude-mgmt (LXC 109), reachable over Tailscale only.
 
 ### vps/ (3)
 Hetzner VPS: Pangolin (the public reverse proxy), Uptime Kuma, and the

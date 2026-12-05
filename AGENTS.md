@@ -22,13 +22,13 @@ Infrastructure-as-code for a self-hosted homelab on Proxmox VE 9.1: Docker Compo
 | Host | IP | Role |
 |---|---|---|
 | pve (Proxmox 9.1, HP EliteDesk 800 G4) | 192.168.0.109 | hypervisor |
-| LXC 100 docker-host | 192.168.0.110 | 27 Compose stacks from this repo, plus the host-local `rails-lab` |
+| LXC 100 docker-host | 192.168.0.110 | 27 Compose stacks from this repo |
 | VM 101 haos | 192.168.0.202 | Home Assistant OS |
 | LXC 102 adguard | 192.168.0.111 | DNS |
 | LXC 103 vaultwarden | 192.168.0.219 | passwords (Alpine, `pct exec` only) |
 | LXC 105 komodo | 192.168.0.105 | GitOps deploy, port 9120 (Alpine) |
 | LXC 106 karakeep / 107 n8n | .128 / .112 | apps |
-| LXC 109 claude-mgmt | 192.168.0.204 | this machine, tmux persistent `claude` session, code-server (Tailscale-only, :8443) |
+| LXC 109 claude-mgmt | 192.168.0.204 | this machine, Orca server (:6768) |
 | LXC 110 caddy | 192.168.0.208 | Caddy reverse proxy (Alpine) |
 | LXC 113 agentos | 192.168.0.71 | Hermes + Odysseus agentic OS |
 | LXC 114 pocket-id | 192.168.0.114 | OIDC SSO, `pocketid.lan` (Alpine, `pct exec` only) |

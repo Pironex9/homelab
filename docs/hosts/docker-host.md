@@ -112,16 +112,6 @@ ML (face recognition, smart search) is offloaded to Nobara GPU at `http://192.16
 Uptime Kuma is **not** on this host. It runs on the Hetzner VPS
 (`compose/vps/uptime-kuma/`) so that an outage of this host still gets alerted on.
 
-### Development
-
-| Container | Image | Port | Description |
-|-----------|-------|------|-------------|
-| `rails-lab-web` | built from `ruby:3.4-slim` | 3300 | Rails 8 learning sandbox (see [Rails Learning Lab](../proxmox/29_Rails_Learning_Lab.md)) |
-| `rails-lab-db` | `postgres:17-alpine` | - | PostgreSQL for the Rails sandbox |
-
-Not Komodo-managed. Manual stack at `/opt/rails-lab`, source of truth is
-`/root/learning/rails/lab` on LXC 109.
-
 ## Docker Volumes
 
 Most containers use **bind mounts** to `/mnt/storage` for persistent data.
@@ -157,7 +147,6 @@ Most containers use **bind mounts** to `/mnt/storage` for persistent data.
 | 3011 | TCP | Family budget PWA |
 | 8000 | TCP | Paperless-ngx |
 | 8086 | TCP | scanservjs |
-| 3300 | TCP | Rails learning lab |
 | 8001 | TCP | Homelable MCP server |
 | 9696 | TCP | Prowlarr |
 | 21027 | UDP | Syncthing discovery |

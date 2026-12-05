@@ -18,7 +18,7 @@
 
 | Service | Description |
 |---------|-------------|
-| Hermes Agent (native) | Background agent - cron, memory, Telegram gateway, `delegate-to-claude-code` skill |
+| Hermes Agent (native) | Background agent - cron, memory, Telegram gateway |
 | Hermes WebUI (native, systemd) | Browser UI for Hermes at `/opt/hermes-webui`, port 8787, reverse-proxied at https://hermes.lan |
 | Odysseus (Docker Compose) | Web workspace UI at `/opt/odysseus`, port 7000, reverse-proxied at https://agentos.lan |
 | chromadb, searxng, ntfy | Odysseus bundled sidecar services (loopback-only) |
@@ -30,7 +30,6 @@
 **Hermes:**
 1. Google Gemini (`gemini-flash-latest`) - primary as of 2026-07-25, `GEMINI_API_KEY` in `/root/.hermes/.env`. **Since SkillClaw was activated the `model:` block no longer names Gemini directly** - `config.yaml` reads `model.provider: custom`, `model.default: skillclaw-model`, `model.base_url: http://127.0.0.1:30000/v1`, because `skillclaw start` rewrites it to route every call through the proxy (see the SkillClaw section). Gemini is still the upstream that answers; anyone reading the config for the first time will not see that. Flipped from the original order (see history below) once the fallback had proven itself reliable, so the always-on cloud model is the default path and the local GPU is the backup.
 2. Nobara Ollama (`http://192.168.0.100:11434`, model `qwen3:8b`) - fallback, configured under `fallback_providers` (`provider: custom`, `base_url`, plus `context_length`/`ollama_num_ctx: 65536` carried onto the fallback entry since Hermes requires a 64K+ window and Ollama won't provide it by default). Not always on (desktop PC, powered off outside active use), but free and private when available.
-3. LXC 109 Claude Code (via the `delegate-to-claude-code` skill and restricted SSH, `/usr/local/bin/hermes-claude-code.sh`) - deliberate delegation only, not part of the failover chain
 
 **History:** Ollama was primary / Gemini was fallback from 2026-07-24 until the swap on 2026-07-25. Original provider evaluation, kept for context:
 - **Why Gemini, not DeepSeek/Groq:** DeepSeek was the first candidate but was dropped over data-sovereignty concerns (PIPL/National Intelligence Law compel Chinese companies to hand over data on request, no independent judicial review). Groq was tried next (US-based, no such concern) but its free tier caps at 6-8K tokens/minute, and Hermes' full agent request (system prompt + tool schemas) runs ~20K tokens - every fallback call hit a 413 "request too large" error. It also isn't a bundled provider plugin in Hermes v0.18 (only wired for Whisper STT), so it needs a `custom_providers` entry (`base_url: https://api.groq.com/openai/v1`, `key_env: GROQ_API_KEY`, referenced as `provider: custom:groq`) rather than a bare `provider: groq`. Gemini is a first-class Hermes provider, has a 250K TPM free tier (12x the requirement), and - for EU-based accounts specifically - the free tier inherits the paid tier's stricter data-use terms (no training on prompts/responses), which the US free tier does not get.
@@ -169,16 +168,9 @@ Full write-up: [41 - Hermes Agent Capability Hardening](../proxmox/41_Hermes_Age
 
 ## Security
 
-- SSH key `hermes-to-109` (on this host) can only invoke the wrapper script on
-  LXC 109, only from this host's IP (`from=` lock in `authorized_keys`,
-  verified by attempting the connection from another host) - no interactive
-  shell, no other commands
-- The wrapper caps task length, sanitizes and logs every invocation to
-  `/var/log/hermes-delegate.log` on LXC 109, and runs Claude Code with
-  `scripts/hermes-delegate-settings.json` plus `--setting-sources ""` (so the
-  interactive session's broad permissions never apply): no arbitrary shell
-  (only `git add/commit/status/log/diff` allowed; other commands fail closed
-  in headless mode), no network tools, file writes scoped to `/root/homelab`
+- The restricted Claude Code delegation channel to LXC 109 (SSH key, forced-command
+  wrapper, Hermes skill) was removed on 2026-12-05; it had not been used since its
+  setup tests
 - Hermes WebUI: password auth enabled (`HERMES_WEBUI_PASSWORD` in `/opt/hermes-webui/.env.local`, mode 600, password in Vaultwarden); binds 0.0.0.0:8787 because Caddy proxies from another LXC
 - Telegram gateway uses DM-pairing - unknown senders get a pairing code, not a response; no user-ID allowlist configured (pairing is the allowlist)
 - Hermes dangerous-command approvals: `approvals.mode: manual`, `approvals.cron_mode: deny`, plus custom `approvals.deny` glob rules for snapraid/lvm commands (see Homelab Monitoring section - these aren't in Hermes' built-in denylist)

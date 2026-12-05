@@ -38,9 +38,6 @@ of the move is in
 | uv / uvx | 0.11.6 | Python package runner, used for ha-mcp |
 | git | 2.39.5 | Version control |
 | ripgrep | - | Fast code search, used by Claude Code |
-| tmux | 3.3a | Persistent `claude` session, survives disconnects |
-| Docker | latest (get.docker.com) | Runs code-server stack, Komodo-managed |
-| Komodo Periphery | v2.2.0 | Outbound mode, `connect_as = "LXC 109"`, systemd `periphery.service` |
 | kubectl | - | `/usr/local/bin/kubectl`, targets the K3s cluster over Tailscale |
 | pipx | 1.1.0 | apt package, only used to host the Ansible venv |
 | Ansible | core 2.19.12 | `pipx install --include-deps ansible` + `pipx inject ansible netaddr`. **Not** the apt package: Debian 12 ships `ansible-core` 2.14.18 and the `k3s-io/k3s-ansible` collection needs 2.15+ |
@@ -54,32 +51,17 @@ This LXC is the Ansible control node for the K3s cluster. The inventory and the
 convergence procedure live in `ansible/` in the homelab repo; the cluster-side
 consequences are documented in [K3s Cluster](k3s-cluster.md).
 
-## tmux persistent Claude session
+## Remote access (Orca)
 
-A `claude` tmux session runs the Claude Code CLI persistently so it survives SSH disconnects. Reattach from any client (Termux, Nobara, VS Code terminal, code-server browser terminal):
+A headless [Orca](https://orca.dev) server (user systemd unit `orca-serve.service`,
+port 6768, LAN and tailnet) hosts the Claude Code sessions for the desktop and the
+phone.
 
-```bash
-tmux attach -t claude
-```
-
-If the session doesn't exist (e.g. after a reboot):
-
-```bash
-tmux new-session -d -s claude "claude"
-```
-
-## code-server (browser IDE)
-
-Docker container `code-server` (image `lscr.io/linuxserver/code-server`), compose file `compose/proxmox-lxc-109/code-server/docker-compose.yml`, deployed via Komodo (stack `code-server`, GitOps auto-update).
-
-- **Bound to Tailscale-only:** `100.98.146.14:8443` - not reachable from LAN or public internet, only via Tailscale mesh
-- **HTTPS via Tailscale Serve:** `tailscale serve --bg 8443` proxies `https://claude-mgmt.tailc6abe2.ts.net/` -> `http://127.0.0.1:8443`, giving a real Let's Encrypt cert (Tailscale HTTPS certs feature, not Funnel - stays tailnet-only). Plain `http://100.98.146.14:8443` still works but triggers a browser insecure-context warning (clipboard/service worker APIs degraded)
-- **Password:** set via Komodo Stack Environment (`CODE_SERVER_PASSWORD`), not in the compose file or git
-- **Workspace:** `/root` mounted whole at `/config/workspace/root` (single parent bind mount - covers every project directory under `/root`; standard practice over per-project mounts, since Docker can't merge multiple host dirs into one path anyway). Default editor workspace opens at `/config/workspace/root/homelab`
-- **Why Docker over native install:** chosen for consistency with the homelab's GitOps/IaC approach (auto-update via Komodo like every other stack) despite the extra Docker+Periphery layer for a single container - deliberate tradeoff, not to be "simplified" back to a native install
-- Access: browser to `https://claude-mgmt.tailc6abe2.ts.net/` while connected to Tailscale
-- **Serve config can vanish and nothing notices.** On 2026-08-27 `https://claude-mgmt.tailc6abe2.ts.net/` was dead while the container was healthy: `tailscale serve status` printed `No serve config` and the `_serve/<profile>` key in `/var/lib/tailscale/tailscaled.state` was an empty `{}`. The state file's mtime said `Aug 15 11:14`, so it had been broken for roughly twelve days - the 1.102.2 -> 1.102.3 auto-update on 08-26 only restarted `tailscaled` on an already-empty config. What wiped it is unproven; a stray `tailscale up` or `serve reset` is the likely candidate. Fix is a re-run of `tailscale serve --bg 8443`. The Uptime Kuma monitor pointed at `http://100.98.146.14:8443` and so tested the container *behind* the proxy - it stayed green throughout. Monitor 53 now targets the HTTPS URL instead
-- **Survives a power cut:** on boot Docker used to reach the port bind before `tailscale0` had its address, and the container died with `failed to bind host port 100.98.146.14:8443/tcp: cannot assign requested address` (exit 255, `unless-stopped` gave up after its retries). `/etc/sysctl.d/99-nonlocal-bind.conf` sets `net.ipv4.ip_nonlocal_bind = 1` so the bind succeeds before the interface is ready. Applied 2026-08-20 after the storm outage
+On 2026-12-05 it replaced the earlier setup, and the following were removed from
+this LXC: the tmux session, the code-server container together with Docker and its
+Tailscale Serve proxy, Komodo Periphery, the VS Code Remote-SSH server, the Codex
+CLI, the restricted delegation channel from agentos, and the Rails learning tools
+(Ruby, PostgreSQL, the lesson server on port 8800).
 
 ## Network Configuration
 
@@ -98,8 +80,7 @@ Docker container `code-server` (image `lscr.io/linuxserver/code-server`), compos
 | ssh.socket | active | Owns port 22, triggers `ssh.service` on connection (`Accept=no`) |
 | ssh.service | active | OpenSSH server, socket-activated. **Must stay `disabled`** - see the 2026-08-03 incident |
 | cron.service | active | Scheduled tasks |
-| docker.service | active | Runs code-server container |
-| periphery.service | active | Komodo agent, outbound to Core (LXC 105) |
+| orca-serve.service | active | Orca server (user unit, linger enabled for root) |
 | tailscaled.service | active | Bound to UDP **41642**, not the default 41641 - see the 2026-08-03 incident |
 
 `run-rpc_pipefs.mount` is permanently in `failed` state (NFS pseudo-filesystem cannot be mounted in an unprivileged LXC). Pre-existing and harmless - ignore it when reading `systemctl --failed`.
@@ -109,7 +90,7 @@ Docker container `code-server` (image `lscr.io/linuxserver/code-server`), compos
 | Port | Protocol | Notes |
 |------|----------|-------|
 | 22 | TCP | SSH access |
-| 8443 | TCP | code-server, bound to Tailscale IP only (100.98.146.14) |
+| 6768 | TCP | Orca server |
 | 41642 | UDP | Tailscale WireGuard/peer traffic (`PORT=` in `/etc/default/tailscaled`) |
 
 ## SSH Access
