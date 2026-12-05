@@ -73,6 +73,56 @@
 
 ---
 
+## Powered off since 2026-12-05
+
+All three nodes were shut down on purpose on 2026-12-05. The rest of this page describes the cluster as it was while running.
+
+### What was changed for the shutdown
+
+| Item | Before | Now |
+|---|---|---|
+| Deployments `forgejo`, `umami`, `umami-db` (namespace `apps`) | 1 replica | 0 |
+| StatefulSet `argocd-application-controller` (namespace `argocd`) | 1 replica | 0 |
+| LXC 109 crontab: `k3s-backup.sh`, `longhorn-backup-check.sh` | active | prefixed with `#K3S-OFF# ` |
+| `orangepione`, crontab of `nex`: `@reboot` wake script | active | prefixed with `#K3S-OFF# ` |
+| `opt5060-i5` BIOS `AutoOn` | `Everyday`, 17:30 | `Disabled` |
+| `opt5060-i5` BIOS `AcPwrRcvry` | `On` | `Last` |
+| Uptime Kuma monitors `cron: k3s-backup (LXC 109)`, `cron: longhorn-backup-check (109)` | active | paused |
+
+The `K3s helyszin (orangepione)` ping monitor stays active: the Orange Pi remains on, and it is the only remote way to wake the nodes. Last backups before the shutdown: the control-plane archive and all four Longhorn volumes, all successful.
+
+While the cluster is off there are no host metrics or alerts for `pve` and LXC 100 (see [44](../proxmox/44_Host_Metrics_Into_The_K3s_Prometheus.md)), Forgejo and Umami are unavailable, and the subnet route to the site router is gone.
+
+### Bringing it back
+
+1. Wake the nodes from the Orange Pi web UI (`http://orangepione:5000/wake`) or with `ssh nex@orangepione "sudo /usr/local/bin/wakeonlan.sh"`. Waking from this particular shutdown has not been tested; if it fails, someone has to press the power buttons on site.
+2. Check the cluster and the storage:
+   ```bash
+   kubectl get nodes
+   kubectl -n longhorn-system get volumes.longhorn.io,nodes.longhorn.io
+   ```
+   After a long outage the k3s certificates may have rotated. If `kubectl` rejects its credentials, copy the kubeconfig from the master again.
+3. Start the workloads:
+   ```bash
+   kubectl -n argocd scale statefulset argocd-application-controller --replicas=1
+   kubectl -n apps scale deploy umami-db --replicas=1
+   kubectl -n apps scale deploy forgejo umami --replicas=1
+   ```
+4. Re-enable the cron lines, once on LXC 109 and once as `nex` on `orangepione`:
+   ```bash
+   crontab -l | sed 's/^#K3S-OFF# //' | crontab -
+   ```
+   Copies of the original crontabs: `/root/crontab-pre-k3s-shutdown.bak` on LXC 109, `~/crontab-pre-k3s-shutdown.bak` on `orangepione`.
+5. Only if the daily 17:30 power-on is wanted again, on `opt5060-i5`, followed by a reboot (the BIOS applies these at the next boot):
+   ```bash
+   B=/sys/class/firmware-attributes/dell-wmi-sysman/attributes
+   echo Everyday | sudo tee $B/AutoOn/current_value
+   echo On | sudo tee $B/AcPwrRcvry/current_value
+   sudo reboot
+   ```
+   `AutoOnHr` and `AutoOnMn` were not touched.
+6. Resume the two paused monitors in Uptime Kuma, then run `scripts/k3s-backup.sh` once by hand.
+
 ## What is on the other pages
 
 This page is the machine reference: hardware, addressing, live state, access, and
