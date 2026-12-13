@@ -263,6 +263,7 @@ A nappali TV három integráción keresztül volt regisztrálva - 2026-05-31-én
 | `automation.folyoso_lampa_bejarati_ajto_5mp` | ON | Folyosó lámpa - bejárati ajtószenzor (10 mp) |
 | `automation.folyoso_lampa_vezerles` | ON | Folyosó lámpa vezérlés |
 | `automation.torolkozoszarito_idozites_20_40_21_00_es_21_40_22_00` | ON | Törölközőszárító - 20:40-21:00 és 21:40-22:00 |
+| `automation.torolkozoszarito_reggel_05_30_to_05_55_06_30_to_06_55` | ON | Törölközőszárító reggel - 05:30-05:55 és 06:30-06:55 |
 | `automation.tobb_szaritas` | OFF | Régi törölközőszárító timing (19:25-19:45, 20:10-20:25) - megtartva |
 | `automation.nightly_ha_restart` | OFF | HA belső restart - nem hatékony a memory leak ellen, Proxmox cron váltja |
 | `automation.zona_notifikacio_gps` | OFF | GPS zóna értesítés - GPS bounce miatt letiltva |
