@@ -169,6 +169,7 @@ nav:
           - 56 - Family Budget PWA: proxmox/56_Family_Budget_PWA.md
           - "57 - Jellyfin Android TV 0.20: Three Settings the Update Changed": proxmox/57_Jellyfin_Android_TV_0.20_Three_Settings.md
           - "58 - Stuck PIR Sensor: Hallway Lights On for Hours": proxmox/58_Stuck_PIR_Sensor_Hallway_Lights_Watchdog.md
+          - 59 - Growing-Up Videos From Immich: proxmox/59_Growing_Up_Videos_From_Immich.md
       - Deprecated:
           - Recommendarr: proxmox/deprecated/Recommendarr_Setup_Troubleshooting_Guide.md
           - Scanopy: proxmox/deprecated/Scanopy.md

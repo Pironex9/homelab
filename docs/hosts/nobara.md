@@ -27,6 +27,7 @@
 | Kernel | 7.2.9-200.nobara.fc44.x86_64 (since 2026-10-11) |
 | NVIDIA driver | 595.104.02 (since 2026-10-11) |
 | Desktop | KDE Plasma / Wayland |
+| Media tools | ffmpeg 8.1.3 (RPM), yt-dlp 2026.12.12 (standalone binary in `~/.local/bin`, update with `yt-dlp -U`), Parabolic 2026.5.0 (yt-dlp GUI, user Flatpak) |
 
 Not always on. GPU inference node for the homelab.
 
