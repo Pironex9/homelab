@@ -1,6 +1,6 @@
 # Growing-Up Videos From Immich: ffmpeg Instead of an Editor
 
-**Date:** 2026-12-20
+**Date:** 2026-12-20, updated 2026-12-23 (final versions, limiter, storyboard step)
 **Hostname:** docker-host (LXC 100, Immich 3.4.3), claude-mgmt (LXC 109, selection and prep), nobara (render)
 **IP address:** 192.168.0.110, 192.168.0.204, 192.168.0.100
 
@@ -10,14 +10,15 @@ Two videos, one per person, each walking from the first baby photo to this year,
 
 | | Video A | Video B |
 |---|---|---|
-| Photos / clips | 123 / 2 | 107 / 1 |
+| Photos / clips | 129 / 2 | 114 / 1 |
 | Eye-aligned closing faces | 20 | 18 |
-| Time per photo | 3.0 s | 3.4 s |
-| Length | 6:47 | 6:40 |
-| Output | 1080p25 H.264, 247 MB | 1080p25 H.264, 223 MB |
-| Loudness | -16.0 LUFS | -16.1 LUFS |
+| Time per photo | 3.0 s | 3.1 s |
+| Length | 7:09 | 6:34 |
+| Output | 1080p25 H.264, 266 MB | 1080p25 H.264, 224 MB |
+| Loudness | -16.1 LUFS | -16.1 LUFS |
+| True peak | -5.1 dBFS | -0.9 dBFS |
 
-A full render of video B takes 280 s on nobara, so a correction costs five minutes, not an evening. That mattered: video B went through four versions.
+A full render of video B takes 280 s on nobara, so a correction costs five minutes, not an evening. That mattered: video A went through four versions and video B through six.
 
 The render was the easy part. What needed work was the input: trashed photos in the search results, capture dates that were wrong, and a closing face that belonged to somebody else.
 
@@ -61,7 +62,7 @@ An age caption turns a wrong date into a visible mistake. Three kinds turned up:
 - **A camera with the wrong clock.** One compact camera ran about a year early for its first few hundred files and two to three years early after that. Both offsets are estimates from what the pictures show.
 - **The right date next door.** A batch of phone photos without EXIF had the same `IMG_nnnn` numbering as four MOV files that did have it. That moved the batch back by almost two years, and the age caption with it.
 
-The rule that came out of this: **no caption is better than a wrong one.** Photos that could only be dated by guessing are grouped by event, placed where they look right, and carry no age. That is 27 photos in video A and 25 in video B. Nothing was written back to Immich.
+The rule that came out of this: **no caption is better than a wrong one.** Photos that could only be dated by guessing are grouped by event, placed where they look right, and carry no age. That is 29 photos in video A and 24 in video B. Nothing was written back to Immich.
 
 ## Rendering: clips first, then one crossfade chain
 
@@ -110,12 +111,22 @@ Adding sound does not need a new render. The video stream is copied and only the
 1. Each song is measured with `ebur128` and moved to -16 LUFS on its own, so there is no jump between them.
 2. A 2 s `acrossfade` joins them and a 4 s fade ends them with the picture.
 3. A two-pass `loudnorm` (`I=-16:TP=-1.5:LRA=11`, `linear=true`) sets the final level.
+4. `alimiter=limit=0.7:level=disabled` caps the peaks at -3.1 dBFS before the AAC encode.
 
-Measured afterwards, video A peaks at -3.8 dBFS and video B at -0.1 dBFS. The second one is above the -1.5 target. The reason was not investigated. Lower the level by 1.5 dB if it ever clips on a TV.
+**The limiter was added on 2026-12-23.** `TP=-1.5` did not hold on its own: video B came out at -0.1 dBFS, and a later cut of it at +2.8 dBFS, with two samples over full scale. Why `loudnorm` missed its target was not investigated. With the limiter the final video B measures -0.9 dBFS with no sample over full scale, and the loudness stays at -16.1 LUFS. The limit has to sit well below the target, because the encode after it raises the peaks again. `level=disabled` matters too: by default `alimiter` turns the result back up to full level.
+
+**A song's length is not its audible length.** The two songs under video B add up to about 409 s, but the second one is nearly silent from about 395 s of the mix. A 408 s cut therefore ended in near silence. The video was shortened to 394 s instead. Check the end with `silencedetect` before matching the picture to the music.
 
 ## Swapping photos without a UI
 
 "Take out the one at the pool" does not identify a photo. What worked was a numbered contact sheet: photos in the video numbered from 1, unused candidates of the same person from 201, and the reply is two lists of numbers. A JSON file maps the numbers to asset IDs. A swap edits the manifest and not the album, so from that point the manifest is the truth for that video.
+
+What the later rounds added:
+
+- **Show a storyboard before rendering.** The same numbered sheet, now in playing order, with the start time and the caption under each photo and the new ones in green. Two more photos were taken out because of it.
+- **Keep the length, move the pace.** Extra photos do not have to make the video longer. The total number of frames stays fixed and is divided again over all photos, so three more photos took video B from 3.2 s to 3.1 s each and the music still fits.
+- **Numbers are per person.** The same number means a different photo on the other person's sheet, so a reply needs the name next to the numbers. When the typed numbers and the attached screenshot disagreed, the screenshot was right.
+- **Diff the manifests after every swap.** Only the requested IDs may differ, and the order of the rest must be the same. That takes a second and catches what a contact sheet does not.
 
 ## Putting it back, and replacing a version
 
@@ -130,6 +141,7 @@ curl -s -X POST -H "x-api-key: $IMMICH_API_KEY" \
 - The asset's `checksum` field is the SHA-1 in base64. Compare it with `openssl dgst -sha1 -binary video.mp4 | base64` before deleting anything older.
 - Old versions go to the trash, not away: `DELETE /api/assets` with `{"ids": [...], "force": false}`. They can be restored for 30 days on this instance.
 - Keep the finished video out of the source album, because a new manifest is built from that album.
+- Look for renamed copies. After the last swap Immich had the new video, but the copy on nobara with the nice file name was still the previous one. `sha1sum` on every copy shows which is which; the name and the length do not, since both versions are 6:34.
 
 ## Two smaller ones
 
