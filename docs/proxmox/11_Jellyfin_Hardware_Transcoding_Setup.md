@@ -108,6 +108,7 @@ unprivileged: 1
 ```
 
 **Important:**
+
 - Do **NOT** use the old `lxc.cgroup2.devices.allow` and `lxc.mount.entry` lines!
 - The new `dev0` and `dev1` parameters replace them.
 
@@ -204,9 +205,11 @@ docker exec jellyfin /usr/lib/jellyfin-ffmpeg/vainfo
 ### Dashboard → Playback → Transcoding
 
 **Hardware acceleration:**
+
 - `Intel QuickSync (QSV)`
 
 **Enable hardware decoding for:**
+
 - ✅ H264
 - ✅ HEVC
 - ✅ MPEG2
@@ -218,16 +221,19 @@ docker exec jellyfin /usr/lib/jellyfin-ffmpeg/vainfo
 - ✅ Prefer OS native DXVA or VA-API hardware decoders
 
 **Hardware encoding options:**
+
 - ✅ Enable hardware encoding
 - ❌ Enable Intel Low-Power H.264 hardware encoder (leave disabled)
 - ❌ Enable Intel Low-Power HEVC hardware encoder (leave disabled)
 
 **Encoding format options:**
+
 - ✅ Allow encoding in HEVC format
 - ❌ Allow encoding in AV1 format (UHD 630 does not support it)
 - ✅ Enable VPP Tone mapping (HDR → SDR conversion)
 
 **Other settings:**
+
 - **Encoding preset:** `medium`
 - **Transcoding thread count:** `Auto`
 - **H.265 encoding CRF:** `28`
@@ -309,10 +315,12 @@ If the **Video** bar is moving → **WORKING!** ✅
 ### "failed to initialize display" error
 
 **OK if:**
+
 - The driver files exist (`ls -l /usr/lib/x86_64-linux-gnu/dri/`)
 - Jellyfin ffmpeg vainfo works
 
 **NOT OK if:**
+
 - There are no drivers even inside the LXC → reinstall them
 - No driver inside the Docker container → `apt install` into the container
 

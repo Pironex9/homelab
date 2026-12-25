@@ -394,6 +394,7 @@ tune2fs -l /dev/sda1 | grep -E "Reserved block count|Block size"
 **Source:** `/mnt/hdd2/backup/2025-12-19/` *(path as it was on the Raspberry Pi - on Proxmox this disk became `/mnt/disk4`)*
 
 **Contents:**
+
 - Docker volumes: `/srv/docker/`
 - User files: `/home/nex/`
 - Log files

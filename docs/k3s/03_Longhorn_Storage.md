@@ -109,6 +109,7 @@ All 3 nodes: `/var/lib/longhorn` mounted and verified (870GB/870GB/435GB free).
 ### Prerequisites (installed 2026-04-11)
 
 Every node requires:
+
 - `open-iscsi` - already present; Longhorn uses iSCSI to attach block devices to pods over the network
 - `nfs-common` - installed; required for Longhorn NFS backup targets
 

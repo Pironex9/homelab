@@ -145,6 +145,7 @@ http://192.168.0.109:19999
 ```
 
 **Expected:**
+
 - Dashboard loads ✅
 - Metrics visible ✅
 - Graphs updating in real-time ✅
@@ -247,6 +248,7 @@ Or: Close the pop-up (X button)
 ```
 
 **Result:**
+
 - Local-only dashboard ✅
 - NO cloud connection ✅
 - All features work ✅
@@ -370,6 +372,7 @@ CPU Frequency:
 ```
 
 **Graphs:**
+
 - Line charts (real-time)
 - 1-second granularity
 - Color-coded by CPU state (user, system, iowait, etc.)
@@ -398,6 +401,7 @@ Memory by Type:
 ```
 
 **Important:**
+
 - Green = Good (available memory)
 - Yellow = Warning (>80% used)
 - Red = Critical (>95% used)
@@ -424,6 +428,7 @@ Memory by Type:
 ```
 
 **Graphs:**
+
 - Read/Write rates (real-time)
 - I/O wait time
 - Disk utilization %
@@ -454,6 +459,7 @@ Virtual Interfaces:
 ```
 
 **Graphs:**
+
 - Bandwidth usage (Mbit/s)
 - Packet rates
 - Error counters

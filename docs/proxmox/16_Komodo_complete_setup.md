@@ -8,6 +8,7 @@
 **Docker Stacks:** `/srv/docker-compose/` on LXC 100
 
 **Why systemd Periphery instead of Docker:**
+
 - No filesystem separation issues
 - Direct host access to compose files
 - Simpler mount management
@@ -25,6 +26,7 @@ bash -c "$(wget -qLO - https://github.com/community-scripts/ProxmoxVE/raw/main/c
 ```
 
 **Script creates:**
+
 - Alpine-based LXC (ID: 105)
 - Komodo Core with MongoDB
 - Auto-configured networking
@@ -107,6 +109,7 @@ allowed_ips = ["192.168.0.109"]
 ```
 
 **Passkey synchronization:**
+
 1. Generate a random passkey:
    ```bash
    openssl rand -base64 32
@@ -162,6 +165,7 @@ ls /srv/docker-compose/bazarr/docker-compose.yml   # ← Real host path
 ```
 
 **This means:**
+
 - `STACKS_FROM=compose` would generate wrong paths (`/opt/stacks/`)
 - `STACKS_FROM=dir` reads the directory directly → generates correct paths (`/srv/docker-compose/`)
 - Always use `STACKS_FROM=dir` when compose files are on host
@@ -169,6 +173,7 @@ ls /srv/docker-compose/bazarr/docker-compose.yml   # ← Real host path
 ### Why systemd Periphery Was Required
 
 Docker-based Periphery had the same filesystem separation problem:
+
 - Periphery inside Docker container couldn't see `/srv/docker-compose/` unless explicitly mounted
 - Even with mounts, path resolution caused "Remote Error" failures
 - systemd Periphery runs directly on the host → sees all host paths natively
@@ -258,11 +263,13 @@ This is because the log prefixes break TOML parsing. Always use the `sed` comman
 ### Files on Server Mode
 
 **What it means:**
+
 - Compose files stay in `/srv/docker-compose/`
 - Komodo doesn't move or copy them
 - Komodo just runs `docker compose` commands on existing files
 
 **Editing stacks:**
+
 - Edit files directly on host OR through Komodo UI
 - Changes persist across Komodo updates
 
@@ -277,10 +284,12 @@ docker compose up -d
 ```
 
 **View logs:**
+
 - Komodo UI: Stack → Log tab
 - Or: `docker compose logs -f`
 
 **Update images:**
+
 - Komodo UI: Stack → Pull Images → Deploy
 - Or: `docker compose pull && docker compose up -d`
 
@@ -323,6 +332,7 @@ git push -u origin main
 3. **Convert Stacks to Git-Backed:**
 
 For each stack:
+
 - Stack → Config → **Source:** Change to "Git"
 - **Repository:** Select repo
 - **Branch:** main
@@ -348,17 +358,20 @@ git push
 ```
 
 **Push changes from Komodo:**
+
 - Edit in Komodo UI
 - Changes auto-committed and pushed to git
 
 ### Recommended Approach
 
 **Start with Option A (Resource Sync):**
+
 - Simpler setup
 - Versions your Komodo configurations
 - Files stay in familiar location
 
 **Migrate to Option B later if needed:**
+
 - When you want full compose file versioning
 - When collaborating with team
 - When you need rollback capabilities
@@ -416,6 +429,7 @@ pct exec 100 -- systemctl start periphery
 ### Backup Strategy
 
 **What to backup:**
+
 1. **LXC 105 (Komodo Core):**
    - Full LXC backup: `vzdump 105 --storage local --compress zstd`
    - Or just database: `/var/lib/docker/volumes/komodo_mongo-data/`
@@ -514,6 +528,7 @@ pct exec 105 -- docker logs komodo --tail 50
 ```
 
 **Common issues:**
+
 - Wrong passkey in Core or Periphery config
 - IP whitelist blocking connection
 - Firewall blocking port 8120
@@ -541,6 +556,7 @@ cd /etc/komodo/repos/github/compose/proxmox-lxc-100/<stack> && docker compose up
 ## 9. Current Setup Summary
 
 **Infrastructure:**
+
 - Proxmox Host: 192.168.0.109
 - **LXC 105:** Komodo Core (Alpine + MongoDB)
   - Access: http://192.168.0.105:9120
@@ -550,6 +566,7 @@ cd /etc/komodo/repos/github/compose/proxmox-lxc-100/<stack> && docker compose up
   - Docker stacks: /srv/docker-compose/
 
 **Stacks:** 33 stacks in Files on Server mode
+
 - Location: `/srv/docker-compose/` on LXC 100
 - Managed via: Komodo UI (LXC 105)
 - Status: All visible and operational
@@ -564,10 +581,12 @@ Periphery → Docker (LXC 100)
 ```
 
 **Authentication:**
+
 - Komodo Core ↔ Periphery: HTTPS (self-signed) + passkey
 - Periphery → Docker: Unix socket
 
 **Next Steps:**
+
 - [ ] Configure auto-updates for critical stacks
 - [ ] Set up Resource Sync for config versioning
 - [ ] Enable disk space alerts

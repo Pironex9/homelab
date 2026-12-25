@@ -262,6 +262,7 @@ Add the server in Komodo UI: **Servers - New Server** - the server will self-reg
 ## Step 8 - Pangolin Public Access (VPS)
 
 Pangolin három komponensből áll:
+
 - **Gerbil** - WireGuard tunnel menedzser, fogadja a Newt klienseket
 - **Traefik** - reverse proxy, irányítja a bejövő forgalmat a megfelelő tunnelbe
 - **Pangolin** - vezérlőpanel (UI + API)
@@ -392,12 +393,14 @@ docker compose logs minecraft | tail -50
 Common cause: `EULA: "TRUE"` not set, or insufficient memory.
 
 **Bedrock players cannot connect:**
+
 - Check GeyserMC logs: `/opt/minecraft/data/plugins/Geyser-Spigot/logs/`
 - Confirm `auth-type: floodgate` in `config.yml`
 - Confirm UDP 19132 is open in UFW on the VPS
 - Pangolin UDP tunnels can be slower than TCP - test with a direct connection first if possible
 
 **Plugins not installing:**
+
 - The `PLUGINS` env var requires internet access from the LXC on first start
 - Check: `docker compose logs minecraft | grep -i plugin`
 

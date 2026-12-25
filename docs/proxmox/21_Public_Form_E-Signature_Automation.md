@@ -122,6 +122,7 @@ File: `compose/proxmox-lxc-100/form/Caddyfile`
 File: `compose/proxmox-lxc-100/form/html/index.html`
 
 Features:
+
 - EN/HU language toggle (top right corner, default English)
 - Full name, email address, phone number fields
 - Consent checkbox
@@ -142,6 +143,7 @@ Template ID: 9
 The Provider (operator) signs the document once in advance using DocuSeal's "Sign Yourself" feature, then downloads the signed PDF and uploads it as a new template. This means every client receives a document that already contains the Provider's signature - no waiting for the Provider to sign each submission.
 
 Steps to set up a new pre-signed template:
+
 1. Upload the PDF to DocuSeal - Templates - New Template
 2. In the template editor, place the fields and add both roles (Provider + Client)
 3. Click **Sign Yourself** and complete the Provider signature
@@ -198,6 +200,7 @@ HTTP Request to `https://challenges.cloudflare.com/turnstile/v0/siteverify`:
 ### Check Turnstile node
 
 IF node with two conditions (AND):
+
 1. `{{ $json.success }}` is `true`
 2. `{{ $('Webhook Form').item.json.body.website }}` equals `""` (honeypot empty)
 
@@ -239,6 +242,7 @@ Turnstile tokens are single-use and expire after 5 minutes. The Cloudflare sitev
 ## Port Reference
 
 Port 3004 was chosen because:
+
 - 3000 - BentoPDF
 - 3001 - Uptime Kuma
 - 3002 - Homepage

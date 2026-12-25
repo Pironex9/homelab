@@ -90,6 +90,7 @@ networks:
 ### Bug #1: Setup Wizard Library Selection
 
 **Symptom:**
+
 - "Next Step" button disabled during setup
 - Browser console: `POST /api/config/complete-setup [HTTP/1.1 400 Bad Request]`
 - Backend log: `'JELLYFIN_LIBRARIES': []`
@@ -97,6 +98,7 @@ networks:
 **Cause:** UI text says "leave empty for all" but backend validation requires at least 1 library.
 
 **Solution:**
+
 1. Manually **select ALL Jellyfin libraries** in wizard
 2. Do NOT leave selection empty despite UI hint
 3. Known bug in SuggestArr v2.0+ (as of Feb 2026)
@@ -106,6 +108,7 @@ networks:
 ### Bug #2: Genre Exclude Duplication Crash ⚠️ CRITICAL
 
 **Symptom:**
+
 - Setup wizard completes successfully
 - Force Run immediately fails with 500 Internal Server Error
 - Logs show: `ERROR - Content automation process failed: 'int' object is not subscriptable`
@@ -164,6 +167,7 @@ cat /srv/docker-data/suggestarr/config.yaml | grep -A 10 FILTER_GENRES_EXCLUDE
 ```
 
 **Prevention:**
+
 - After completing setup wizard, ALWAYS verify `config.yaml`
 - Remove any plain integer entries in `FILTER_GENRES_EXCLUDE`
 - This is a GUI bug in SuggestArr (as of Feb 2026)
@@ -182,6 +186,7 @@ Recommendation jobs still complete and requests still get sent to Jellyseerr, bu
 **Misleading part:** the error text says "permission", which looks like a Jellyseerr user-rights problem. It usually isn't. Jellyseerr's `/api/v1/service/*` routes only require *being logged in* (`isAuthenticated()` with no specific permission bit) - the generic 403 message fires whenever `req.user` is null, i.e. **the session cookie itself is invalid**, not when the account lacks a specific permission. (That said, `MANAGE_REQUESTS` is still worth granting to the account SuggestArr logs in as - Jellyseerr Settings → Users → permissions - since it's needed for other operations and doesn't hurt.)
 
 **Root cause:** SuggestArr calls two different Jellyseerr endpoints with two different credentials:
+
 - List/request endpoints use the **Jellyseerr API key** (`SEER_TOKEN`) - always valid, admin-equivalent.
 - The per-server detail endpoints (`/api/v1/service/sonarr/{id}`, `/api/v1/service/radarr/{id}`) deliberately use a **cached session cookie** (`SEER_SESSION_TOKEN`) obtained once via `POST /api/v1/auth/local` at initial setup, instead of the API key.
 
@@ -281,6 +286,7 @@ docker restart suggestarr
 
 ### No Recommendations Generated
 **Check:**
+
 1. Users have watched content in Jellyfin
 2. TMDb API key is valid
 3. Jellyseerr is accessible

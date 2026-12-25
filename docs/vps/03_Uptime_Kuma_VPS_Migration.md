@@ -34,6 +34,7 @@ gerbil:443 → Traefik → 172.18.0.1:3001 (pangolin bridge gateway → VPS host
 ```
 
 Key networking decisions:
+
 - Uptime Kuma runs with `network_mode: host` so it can use the VPS host's Tailscale routes to reach 192.168.0.x
 - Traefik reaches Uptime Kuma via the Docker bridge gateway IP (`172.18.0.1:3001`) - not by container name
 - VPS has `--accept-routes` enabled on Tailscale, accepting the `192.168.0.0/24` subnet route advertised by `pve`
@@ -162,6 +163,7 @@ docker exec uptime-kuma curl -s --connect-timeout 3 http://192.168.0.110:3000 | 
 ```
 
 Open https://uptime.homelabor.net in a browser:
+
 1. Pangolin login prompt
 2. After login, Uptime Kuma dashboard loads with all monitors intact
 
@@ -170,6 +172,7 @@ Open https://uptime.homelabor.net in a browser:
 ## 9. Post-Migration: Remove from LXC 100
 
 In Komodo (http://192.168.0.105:9120):
+
 1. Find the `uptime-kuma` stack (LXC 100 server)
 2. **Stop** → **Delete**
 
@@ -200,6 +203,7 @@ services:
 ```
 
 Key differences from LXC 100 version:
+
 - `network_mode: host` - container uses the VPS host network stack, including Tailscale routes
 - Volume path: `/opt/uptime-kuma` (VPS convention, vs `/srv/docker-data/` on LXC 100)
 - `docker.sock` read-only - allows monitoring VPS Docker containers (Pangolin stack)
@@ -282,24 +286,29 @@ Services behind Badger auth return 401 when no session is active - this is expec
 ## Troubleshooting
 
 **504 Gateway Timeout:**
+
 - UFW is blocking Docker bridge → host on port 3001
 - Fix: `ufw allow from 172.18.0.0/16 to any port 3001 proto tcp`
 - Verify from VPS: `docker exec gerbil wget -qO- http://172.18.0.1:3001`
 
 **"no available server" from Pangolin:**
+
 - Resource was added under the homelab tunnel site instead of a local site
 - Create a new local site in Pangolin and move the resource there
 
 **DNS not resolving (AdGuard):**
+
 - AdGuard cached NXDOMAIN before the DNS record was created
 - Fix: AdGuard UI → Settings → DNS settings → Clear DNS cache
 
 **Monitors show DOWN for LAN services:**
+
 - VPS cannot reach 192.168.0.x
 - Check: `ping 192.168.0.110` from VPS
 - Fix: `tailscale set --accept-routes` and verify pve is advertising the subnet
 
 **Let's Encrypt cert not issued (NXDOMAIN error in Traefik logs):**
+
 - DNS was not propagated when Traefik first tried
 - Fix: delete `/opt/pangolin/config/letsencrypt/acme.json` and restart Traefik
 - Trigger cert issuance: `curl -k https://uptime.homelabor.net`

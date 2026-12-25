@@ -54,6 +54,7 @@ AdGuard DNS: 192.168.0.111 ← NEW!
 | **Conflict:** | **80, 443** | ❌❌ |
 
 **If AdGuard were in Docker:**
+
 - ❌ Nginx could not listen on port 80/443
 - ❌ Reverse proxy would NOT work
 - ❌ SSL termination would NOT work
@@ -174,6 +175,7 @@ Options:
 ### **Open LXC Console:**
 
 **Proxmox WebUI:**
+
 1. **102 (adguard-home)** → **Console**
 2. **Start** LXC
 3. **Login:** `root` + password
@@ -277,6 +279,7 @@ tls://dns.quad9.net
 ```
 
 **Explanation:**
+
 - **DoH (DNS over HTTPS):** Port 443, full encryption
 - **DoT (DNS over TLS):** Port 853, fast encryption
 - **dns11:** ECS support (geo-location hint, faster CDN)
@@ -344,6 +347,7 @@ Bootstrap DNS resolves the `dns.quad9.net` domain name via plain DNS so the DoH/
 **Filters → DNS blocklists:**
 
 **Default:**
+
 - ✅ AdGuard DNS filter (~450k rules)
 
 **To add:**
@@ -377,14 +381,17 @@ URL: https://adaway.org/hosts.txt
 **Settings → General settings:**
 
 **Filtering:**
+
 - ✅ Enable Safe Browsing
 - ⚠️ Enable Parental Control (if you have children)
 
 **Query logs:**
+
 - **Retention:** 7 days
 - ⚠️ Anonymize client IP (if maximum privacy is needed)
 
 **Statistics:**
+
 - **Retention:** 90 days
 
 **Apply**
@@ -414,6 +421,7 @@ Secondary DNS: 1.1.1.1 (Cloudflare fallback)
 **Save → DHCP Server Restart**
 
 **Result:**
+
 - All new DHCP clients → AdGuard DNS
 - Existing machines → DHCP renew required!
 
@@ -455,6 +463,7 @@ docker run --rm alpine nslookup google.com
 ### **3. Home Assistant (VM 101):**
 
 **Automatic (DHCP):**
+
 - HA OS automatically uses the network DNS
 - Router DHCP → 192.168.0.111 ✅
 
@@ -466,6 +475,7 @@ ha network update eth0 --ipv4-nameserver 192.168.0.111 --ipv4-nameserver 1.1.1.1
 ```
 
 **OR WebUI:**
+
 - Settings → System → Network
 - DNS servers: `192.168.0.111`, `1.1.1.1`
 
@@ -480,6 +490,7 @@ ipconfig /renew
 ```
 
 **Manual (static IP):**
+
 1. Network Adapter Properties
 2. IPv4 Properties
 3. **Preferred DNS:** `192.168.0.111`
@@ -544,6 +555,7 @@ https://login.tailscale.com/admin/dns
 **Configuration:**
 
 **Global nameservers:**
+
 1. **Add nameserver:** `192.168.0.111` (AdGuard)
 2. **Add nameserver:** `1.1.1.1` (fallback)
 3. **Save**
@@ -556,6 +568,7 @@ Proxmox → Tailscale MagicDNS (100.100.100.100)
 ```
 
 **BEST OF BOTH WORLDS:**
+
 - ✅ Tailscale hostnames work (`*.YOUR_TAILSCALE_NET.ts.net`)
 - ✅ AdGuard blocking works
 - ✅ Quad9 encryption works
@@ -629,11 +642,13 @@ https://ads-blocker.com/testing/
 **http://192.168.0.111**
 
 **Query Log:**
+
 - DNS requests visible
 - Blocked: red ⛔
 - Allowed: green ✅
 
 **Dashboard stats:**
+
 - **Queries (24h):** increasing
 - **Blocked by filters:** ~20-40% (normal)
 - **Top clients:** list of devices
@@ -664,6 +679,7 @@ https://www.dnsleaktest.com/
 ```
 
 **INCORRECT result (ISP visible):**
+
 - ⚠️ AdGuard upstream not set to Quad9
 - ⚠️ Browser using its own DoH (Chrome/Firefox setting)
 - ⚠️ Router DHCP DNS not yet updated
@@ -738,6 +754,7 @@ curl -I https://dns.quad9.net/dns-query
 ```
 
 **Solution:**
+
 - Check bootstrap DNS (is 9.9.9.9 configured?)
 - Does internet connection work?
 - Is firewall port 443/853 open?
@@ -751,10 +768,12 @@ curl -I https://dns.quad9.net/dns-query
 **CAUSE:** Browser built-in DoH!
 
 **Chrome/Edge:**
+
 - Settings → Privacy → Security
 - **Use secure DNS** → **OFF** ✅
 
 **Firefox:**
+
 - Settings → Privacy & Security
 - **DNS over HTTPS** → **OFF** ✅
 
@@ -789,6 +808,7 @@ DNS: 192.168.0.111, 1.1.1.1
 **SOLUTION: Do NOT modify resolv.conf!**
 
 **Instead:**
+
 - Tailscale Admin Console → DNS → Global nameservers
 - Add: 192.168.0.111
 

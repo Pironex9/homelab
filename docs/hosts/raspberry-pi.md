@@ -100,6 +100,7 @@ All services ran as Docker Compose stacks. Management was handled via Portainer 
 Backups ran via a custom bash script on a 14-day cron schedule. The script used `rsync` to back up Docker volumes and the home directory to a second HDD (`/mnt/hdd2/backup`), keeping the last 2 snapshots.
 
 Key design decisions:
+
 - **Containers with databases were stopped before backup** - ensures consistent state (no partial DB writes)
 - **`trap cleanup EXIT`** - if the script failed mid-run, containers were automatically restarted
 - **`sync` + cache drop** - filesystem cache flushed before and after for clean state on a memory-constrained device

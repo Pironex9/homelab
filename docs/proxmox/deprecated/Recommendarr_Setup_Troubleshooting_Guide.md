@@ -56,6 +56,7 @@ Password: 1234
 #### Ollama Service Setup (Nobara PC)
 
 **Prerequisites:**
+
 - Ollama installed on Nobara: `http://192.168.0.100:11434`
 - GPU: RTX 2060 SUPER (8GB VRAM)
 
@@ -100,6 +101,7 @@ curl http://192.168.0.100:11434/v1/models
    - ❌ NOT `nomic-embed-text` (embedding-only, won't work for generation)
 
 **Model Selection for RTX 2060 SUPER (8GB VRAM):**
+
 - **Best performance:** `qwen2.5:7b` (36-40 tokens/s, better reasoning)
 - **Fastest:** `llama3.2:3b` (50+ tokens/s)
 - **Alternative:** `mistral:7b` (~40 tokens/s)
@@ -130,6 +132,7 @@ watch -n 1 nvidia-smi
 **Problem:** Sonarr v4 **forces authentication**, "None" mode no longer valid.
 
 **Failed Solutions:**
+
 - Setting `<AuthenticationMethod>None</AuthenticationMethod>` - UI overrides on restart
 - "Disabled for Local Addresses" - Docker IPs not considered local
 
@@ -187,6 +190,7 @@ docker start radarr
 ```
 
 **Recommendarr Radarr Settings:**
+
 - **URL:** `http://192.168.0.110:7878`
 - **API Key:** From Radarr Settings → General → Security
 
@@ -195,10 +199,12 @@ docker start radarr
 ### 4. Jellyfin Integration
 
 **Recommendarr Jellyfin Settings:**
+
 - **URL:** `http://192.168.0.110:8096`
 - **API Key:** Jellyfin Dashboard → API Keys → Create New
 
 **Usage:**
+
 - Fetches watch history for generating recommendations
 - Uses user activity to personalize suggestions
 
@@ -209,6 +215,7 @@ docker start radarr
 ### Bug #1: CORS Error - Cannot Connect to Ollama
 
 **Symptom:**
+
 - Browser error: `Failed to connect to LLM server at http://192.168.0.100:11434/v1. Network Error`
 - Console: `CORS policy: No 'Access-Control-Allow-Origin' header`
 - Fetch Available Models button fails
@@ -223,6 +230,7 @@ docker start radarr
 ### Bug #2: Sonarr v4 Authentication Bypass
 
 **Symptom:**
+
 - 401 Unauthorized errors when connecting to Sonarr
 - API key works in `curl` but not in Recommendarr
 - Sonarr UI forces authentication method selection
@@ -234,6 +242,7 @@ docker start radarr
 ### Bug #3: Session/Storage Corruption
 
 **Symptoms:**
+
 - "Invalid or expired session" errors (401)
 - 500 Internal Server Error on all settings saves
 - "Unsupported protocol ttp:" (missing 'h' in URLs)
@@ -255,6 +264,7 @@ docker start recommendarr
 ```
 
 **Prevention:**
+
 - Ensure URLs are correct (`http://` not `ttp://`)
 - Don't spam save button repeatedly
 - Wait for saves to complete before navigating away
@@ -264,6 +274,7 @@ docker start recommendarr
 ### Bug #4: Wrong Model Selected
 
 **Symptom:**
+
 - Recommendations fail to generate
 - Errors about model incompatibility
 - No output from LLM
@@ -271,6 +282,7 @@ docker start recommendarr
 **Cause:** Selected `nomic-embed-text` or other embedding-only model.
 
 **Solution:**
+
 - Embedding models (e.g., `nomic-embed-text`) **cannot generate text**
 - Select a **generative model**:
   - ✅ `qwen2.5:7b`
@@ -318,11 +330,13 @@ systemctl restart ollama
 ### Session Management
 
 **If session expires:**
+
 1. Logout
 2. Login again (admin + password)
 3. Settings should persist (unless storage corrupted)
 
 **If settings lost:**
+
 - Storage corruption likely (Bug #3)
 - Reset storage and reconfigure
 
@@ -333,6 +347,7 @@ systemctl restart ollama
 ### Cannot Fetch Ollama Models
 
 **Check:**
+
 1. Ollama service running: `systemctl status ollama`
 2. CORS enabled: `sudo systemctl cat ollama` - check for OLLAMA_ORIGINS
 3. Network connectivity: `curl http://192.168.0.100:11434/v1/models`
@@ -351,11 +366,13 @@ curl -I -H "Origin: http://192.168.0.110:3003" \
 ### Sonarr Connection Failed
 
 **Check:**
+
 1. Sonarr running: `docker ps | grep sonarr`
 2. Auth mode: `grep AuthenticationMethod /srv/docker-data/sonarr/config.xml`
 3. API key valid: `curl http://192.168.0.110:8989/api/v3/system/status -H "X-Api-Key: KEY"`
 
 **Fix:**
+
 - Set External auth mode (see Bug #2)
 - Verify API key copied correctly
 - Test connection from Recommendarr Settings
@@ -363,6 +380,7 @@ curl -I -H "Origin: http://192.168.0.110:3003" \
 ### Recommendations Not Generating
 
 **Check:**
+
 1. Ollama model selected (not embedding model)
 2. GPU being utilized: `nvidia-smi`
 3. Jellyfin watch history exists for user
@@ -422,11 +440,13 @@ docker logs recommendarr
 ### GPU vs CPU (Ollama)
 
 **RTX 2060 SUPER (8GB VRAM):**
+
 - qwen2.5:7b: 36-40 tokens/s ✅
 - llama3.2:3b: 50+ tokens/s ✅
 - llama3.1:8b: 7-9 tokens/s ❌ (too slow, 80% VRAM)
 
 **CPU-only (Proxmox LXC):**
+
 - Any 7B+ model: <5 tokens/s ❌ (unusable)
 
 **Recommendation:** Always use GPU for LLM inference.

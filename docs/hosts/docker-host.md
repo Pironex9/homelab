@@ -185,6 +185,7 @@ The `periphery.service` agent connects this host to Komodo Core (LXC 105). This 
     ```
 
     The general rule: **before writing to an absolute path inside a container, confirm it is a mount and not just a name.** `findmnt /mnt/disk1` answers this in one line and says nothing when the path is an ordinary directory. A `df` of the target does too, but only if you read which filesystem it names rather than how much room it reports.
+
 - **Homepage config source of truth (Jul 2026):** Homepage app config moved from live `/srv/docker-data/homepage/*.yaml` files into git under `compose/proxmox-lxc-100/homepage/config/`. Komodo deploy now mounts `/etc/komodo/repos/github/compose/proxmox-lxc-100/homepage/config` to `/app/config`, with logs and images kept on `/srv/docker-data/homepage/`. Any dashboard change should be made in git, committed, pushed, then deployed through Komodo.
 - **Komodo repo credential hygiene:** The LXC 100 Komodo checkout currently uses a tokenized HTTPS remote. Treat that token as a secret, avoid copying it into docs or logs, and migrate to a GitHub deploy key or SSH remote when practical; rotate the old PAT afterwards.
 - **LVM thin pool vs filesystem usage:** The Proxmox LVM thin pool `Data%` tracks historically allocated blocks, not current usage. Old Docker images, deleted files, and rotated logs leave "phantom" allocations until TRIM runs. In one incident LXC 100 showed 99.73% thin pool usage while `df` only showed 72% filesystem usage - `pct fstrim 100` freed 14 GB instantly and dropped it to 74%.

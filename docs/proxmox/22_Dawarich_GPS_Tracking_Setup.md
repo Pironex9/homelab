@@ -62,6 +62,7 @@ Dawarich uses SMTP to send family invitation emails. Configured with Resend:
 | `SMTP_FROM` | From address configured in Resend |
 
 To invite family members:
+
 1. Settings - Users - Invite User (or use the Family Group feature)
 2. The invited user receives an email with a registration link
 

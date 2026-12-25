@@ -6,6 +6,7 @@
 Self-hosted AI tagging solution for Karakeep bookmark manager using remote Ollama inference with dedicated GPU acceleration.
 
 **Architecture:**
+
 - Karakeep: Proxmox LXC 106 (192.168.0.128)
 - Ollama: Nobara PC (192.168.0.100:11434) - RTX 2060 Super
 - Proxmox Host: HP EliteDesk 800 G4 (Intel i5-8400, 32GB RAM)
@@ -13,6 +14,7 @@ Self-hosted AI tagging solution for Karakeep bookmark manager using remote Ollam
 ## Problem Statement
 
 Karakeep AI tagging failed with cloud providers:
+
 - **Groq API**: Models don't support `json_schema` response format required by Karakeep
 - **Gemini API**: `/openai/` endpoint returns 404, insufficient compatibility
 
@@ -27,6 +29,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 **Installation automatically:**
+
 - Detects NVIDIA GPU
 - Creates ollama user
 - Adds ollama user to render/video groups
@@ -72,6 +75,7 @@ ollama pull llama3.1:8b
 ```
 
 **Model selection rationale:**
+
 - llama3.2 only available in 1B/3B sizes (no 7B variant exists)
 - llama3.1:8b provides better tagging quality (~4.9GB VRAM)
 - RTX 2060 Super (8GB VRAM) handles this easily
@@ -103,6 +107,7 @@ INFERENCE_TEXT_MODEL="llama3.1:8b"
 ```
 
 **Remove any conflicting API configs:**
+
 - OPENAI_API_KEY
 - OPENAI_BASE_URL
 - Gemini API keys
@@ -131,6 +136,7 @@ journalctl -u karakeep-workers.service -f
 ## Performance Metrics
 
 **GPU-accelerated inference (RTX 2060 Super):**
+
 - Tokens processed: 400-2100 per bookmark
 - Inference time: **2-5 seconds** (vs 15 sec CPU-only)
 - GPU usage during inference: ~70-90%
@@ -146,6 +152,7 @@ journalctl -u karakeep-workers.service -f
 ## Architecture Benefits
 
 **Remote GPU inference:**
+
 - ✅ **Performance:** ~5x faster than CPU-only
 - ✅ **Reusability:** Ollama available for other services
 - ✅ **Resource optimization:** Proxmox server stays lightweight
@@ -153,6 +160,7 @@ journalctl -u karakeep-workers.service -f
 - ✅ **Scalability:** Multiple services can use same Ollama instance
 
 **Trade-offs:**
+
 - ⚠️ Requires Nobara PC powered on for AI tagging
 - ⚠️ Network dependency between Proxmox and Nobara PC
 - ⚠️ Nobara PC idle power consumption when running 24/7
@@ -160,6 +168,7 @@ journalctl -u karakeep-workers.service -f
 ## Power Considerations
 
 **Nobara PC (estimated):**
+
 - Idle: 80-100W
 - AI inference: 160-180W (GPU active, brief)
 - If running 24/7: ~60-75 kWh/month (~€15-20 extra)
@@ -177,6 +186,7 @@ curl http://192.168.0.100:11434
 ```
 
 **Common causes:**
+
 1. Firewall blocking port 11434
 2. OLLAMA_HOST not set to 0.0.0.0
 3. Ollama service not running: `sudo systemctl status ollama`
@@ -192,6 +202,7 @@ nvidia-smi
 **Expected:** GPU utilization 70-90%, VRAM usage ~5GB
 
 **If GPU not used:**
+
 - Driver issue: `nvidia-smi` should show driver version
 - Ollama not detecting GPU: Check `journalctl -u ollama.service`
 
@@ -243,11 +254,13 @@ Internet → Proxmox Host (192.168.0.109)
 ## Future Enhancements
 
 **Hybrid fallback (optional):**
+
 - Primary: Nobara PC (GPU-accelerated)
 - Fallback: Proxmox CPU (if Nobara unavailable)
 - Implementation: HAProxy with health checks
 
 **Model upgrades:**
+
 - Current: llama3.1:8b (4.9GB VRAM)
 - Alternative: llama3.1:70b (requires quantization, ~40GB VRAM - not feasible)
 - Alternative: llama3.2:3b (faster, lower quality)
@@ -255,12 +268,14 @@ Internet → Proxmox Host (192.168.0.109)
 ## Conclusion
 
 Remote GPU-accelerated Ollama provides:
+
 - **Performance:** 5x faster inference vs CPU
 - **Privacy:** No data sent to external APIs
 - **Cost:** Zero ongoing API costs
 - **Reliability:** Direct network communication
 
 **Ideal for:**
+
 - Gaming PC already running frequently
 - Proxmox server resource optimization
 - High-volume bookmark tagging workloads
@@ -269,10 +284,12 @@ Remote GPU-accelerated Ollama provides:
 
 **Date:** 2026-02-05  
 **Hardware:**
+
 - Proxmox: HP EliteDesk 800 G4 (i5-8400, 32GB RAM)
 - Ollama: Nobara PC (RTX 2060 Super, 8GB VRAM)
 
 **Software:**
+
 - Proxmox: 8.x
 - Nobara: Latest (Fedora-based)
 - Ollama: 0.15.4+

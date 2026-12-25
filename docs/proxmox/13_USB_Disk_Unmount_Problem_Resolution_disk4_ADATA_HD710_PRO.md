@@ -9,6 +9,7 @@
 ## Problem Description
 
 The `/mnt/disk4` mountpoint was randomly unmounting, causing the following issues:
+
 - Jellyfin media server was unable to play files
 - MergerFS pool became partially inaccessible
 - Netdata generated false alarm alerts
@@ -230,6 +231,7 @@ dmesg -w | grep -i "usb\|sdd"
 ### If problems persist:
 
 **Hardware solutions:**
+
 1. Try a **different USB port** (rear port > front port)
 2. Use a **shorter or better quality USB 3.0 cable**
 3. Use an **externally powered USB hub** if available
@@ -306,6 +308,7 @@ mount /mnt/storage
 **What happened:** disk4 USB disconnect at 03:02 (during SnapRAID sync) triggered an NFS server shutdown. The disk reconnected within 5 seconds and the watchdog remounted it, but the watchdog did not restart nfs-server. NFS remained down for 2 days until manually started.
 
 **Root cause chain:**
+
 1. disk4 USB disconnect (likely I/O load from SnapRAID sync)
 2. EXT4 emergency shutdown on sdd1
 3. systemd unmounted `/mnt/disk4`
@@ -314,6 +317,7 @@ mount /mnt/storage
 6. nfs-server not restarted - remained inactive for 2 days
 
 **Fix applied 2026-03-26:**
+
 - disk4 watchdog updated to restart nfs-server after successful remount
 - disk3 watchdog created with same logic (disk3 is also USB)
 

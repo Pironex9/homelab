@@ -81,6 +81,7 @@ should show your real domain in the URLs, not `localhost`.
 ### Important: no ROCKET_TLS
 
 Vaultwarden runs HTTP-only internally (port 8000). TLS is terminated by:
+
 - Caddy (LXC 110) for `vaultwarden.lan`
 - Pangolin (Hetzner VPS) for `your-vaultwarden.yourdomain.com`
 

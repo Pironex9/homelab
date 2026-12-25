@@ -29,6 +29,7 @@
 ### Hetzner Cloud Console
 
 **VPS Specifications:**
+
 - **Provider:** Hetzner Cloud
 - **Plan:** CX23 (2 vCPU, 4GB RAM, 40GB SSD)
 - **Location:** Falkenstein/Nuremberg (FSN1)
@@ -37,6 +38,7 @@
 - **Hostname:** homelab-proxy
 
 **Setup:**
+
 1. Login to Hetzner Cloud Console
 2. Create new project (or use existing)
 3. Add Server → CX23
@@ -146,6 +148,7 @@ docker compose version
 ```
 
 **Expected Versions:**
+
 - Docker: 29.1.4+
 - Docker Compose: v5.0.1+
 
@@ -181,6 +184,7 @@ TTL: Auto
 ```
 
 **⚠️ IMPORTANT: Proxy Status MUST be "DNS only" (gray cloud)**
+
 - Orange cloud (Proxied) will break Let's Encrypt SSL
 - Orange cloud violates Cloudflare ToS for video streaming
 
@@ -198,6 +202,7 @@ Address: YOUR_VPS_IP
 ```
 
 **If DNS not propagating to local network:**
+
 - Flush local DNS cache (router/PC/AdGuard Home)
 - Wait 2-5 minutes for propagation
 
@@ -237,6 +242,7 @@ CrowdSec Integration: no
 ```
 
 **Installation will:**
+
 - Deploy 3 Docker containers: `pangolin`, `gerbil`, `traefik`
 - Generate configuration in `/opt/pangolin/config/`
 - Request Let's Encrypt SSL certificates
@@ -269,6 +275,7 @@ URL: https://pangolin.your-domain.com
 ```
 
 **Initial Setup:**
+
 1. Navigate to: https://pangolin.your-domain.com/auth/initial-setup
 2. Setup Token: (displayed in installer output, expires after use)
 3. Admin Email: your@email.com
@@ -299,6 +306,7 @@ Accept Client Connections: Enabled
 ```
 
 **Note the following for Newt client:**
+
 - Site ID: `YOUR_PANGOLIN_SITE_ID`
 - Site Secret: `YOUR_PANGOLIN_SITE_SECRET`
 - Endpoint: `https://pangolin.your-domain.com`
@@ -495,6 +503,7 @@ https://jellyfin.your-domain.com
 ```
 
 **Expected:**
+
 - Valid SSL certificate (green padlock)
 - Pangolin login page (if Authentication: Protected)
 - Jellyfin interface loads after authentication
@@ -837,16 +846,19 @@ Home Network (192.168.0.0/24)
 ### Network Topology
 
 **Public Network:**
+
 - VPS IP: YOUR_VPS_IP
 - Domain: your-domain.com
 - Subdomains: pangolin.your-domain.com, jellyfin.your-domain.com
 
 **WireGuard Tunnel Network:**
+
 - Subnet: 100.90.128.0/24
 - Gerbil (VPS): 100.90.128.1
 - Newt Client (Home Lab): 100.90.128.2
 
 **Home Network:**
+
 - Subnet: 192.168.0.0/24
 - Proxmox Host: 192.168.0.109
 - Jellyfin LXC: 192.168.0.110
@@ -890,6 +902,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 ```
 
 **Initial Investment:**
+
 - €20 PayPal verification = ~5.7 months prepaid
 - Approximately €21 remaining credit
 
@@ -902,6 +915,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** `jellyfin.your-domain.com` returns NXDOMAIN
 
 **Solutions:**
+
 1. **Check Cloudflare DNS:**
    ```
    Cloudflare Dashboard → DNS → Records
@@ -937,6 +951,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** Let's Encrypt certificate fails to obtain
 
 **Solutions:**
+
 1. **Verify DNS Points to VPS:**
    ```bash
    nslookup pangolin.your-domain.com
@@ -971,6 +986,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** Newt client can't connect to Pangolin
 
 **Solutions:**
+
 1. **Check Newt Service:**
    ```bash
    # Proxmox host
@@ -1014,6 +1030,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** `https://jellyfin.your-domain.com` not loading
 
 **Solutions:**
+
 1. **Check Resource Status:**
    ```
    Pangolin Dashboard → Resources → Jellyfin
@@ -1050,6 +1067,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** Brute force attacks not getting banned
 
 **Solutions:**
+
 1. **Check Fail2ban Status:**
    ```bash
    systemctl status fail2ban
@@ -1084,6 +1102,7 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 **Problem:** Pangolin containers fail to start
 
 **Solutions:**
+
 1. **Check Docker Status:**
    ```bash
    systemctl status docker

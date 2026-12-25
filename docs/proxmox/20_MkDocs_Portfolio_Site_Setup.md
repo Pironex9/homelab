@@ -11,6 +11,7 @@ This guide documents the setup of a public documentation portfolio site using Mk
 **Result:** All homelab docs are available at `https://docs.homelabor.net` - searchable, navigable, and linkable for job applications and LinkedIn posts.
 
 **Why MkDocs + GitHub Pages instead of self-hosting:**
+
 - Static HTML - no server-side code, no attack surface
 - GitHub handles TLS, DDoS protection, and uptime
 - No extra load on the VPS or homelab
@@ -294,14 +295,18 @@ The GitHub Actions workflow always installs the latest version of `mkdocs-materi
 ## Troubleshooting
 
 **Custom domain resets to empty after deploy:**
+
 - The `docs/CNAME` file is missing or not being included in the build. Verify it exists in `docs/CNAME` (not the repo root).
 
 **Enforce HTTPS unavailable in GitHub Pages settings:**
+
 - Cloudflare is set to orange cloud (proxied). Switch to gray cloud (DNS only) and wait 5-10 minutes.
 
 **Build fails in GitHub Actions:**
+
 - Check the Actions tab for the error. Common cause: a file listed in `nav:` does not exist, or a YAML syntax error in `mkdocs.yml`.
 
 **Site shows 404 after deploy:**
+
 - Wait 2-3 minutes for GitHub Pages CDN propagation.
 - Verify the custom domain DNS record points to `pironex9.github.io`.

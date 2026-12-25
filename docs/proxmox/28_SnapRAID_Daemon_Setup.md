@@ -43,6 +43,7 @@ The daemon `.deb` ships a working default `/etc/snapraidd.conf` (not just an exa
 ## Two SnapRAID binaries coexist - `sys_engine` must be explicit
 
 After install there are two binaries:
+
 - `/usr/local/bin/snapraid` - old, v12.3, manual, unregistered with dpkg
 - `/usr/bin/snapraid` - new, v14.9, dpkg-managed
 

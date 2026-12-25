@@ -62,6 +62,7 @@ KVM VM (VMID 101)
 | radio_browser    | Radio Browser                                        |
 
 **Eltávolított integrációk (2026-05-31):**
+
 - `dlna_dmr` - letiltva (nappali TV DLNA renderer, duplikátum volt a Cast/Android TV Remote mellett)
 - `dlna_dms` - törölve (NEX-PC DLNA médiaserver, Jellyfin miatt felesleges)
 
@@ -76,6 +77,7 @@ KVM VM (VMID 101)
 A `dawarich` bejegyzés helyettesíti a telefonokon futó külön tracker appot - a részletek, a kompromisszumok és a telepítés buktatói: [22 - Dawarich GPS Tracking](../proxmox/22_Dawarich_GPS_Tracking_Setup.md#location-source). Egy config entry = egy személy (saját API kulcs + saját `device_tracker`).
 
 **Külső MQTT kliensek (nem HA add-on, a Mosquitto brokerre kívülről csatlakoznak):**
+
 - `scrutiny` (LXC 100, `192.168.0.110:8082`) - lemez S.M.A.R.T. állapot, 2026-08-02 óta. MQTT discovery-vel 5 eszközre publikál (temperature/status/power_on_hours/power_cycle_count sensor + problem binary_sensor), auth: meglévő HA user (`neximus`), broker `tcp://192.168.0.202:1883`. Jelszó: `/srv/docker-compose/.env` → `SCRUTINY_MQTT_PASSWORD` (LXC 100).
 
 ## Open Ports
@@ -197,6 +199,7 @@ HA Core 2026.4.0-2026.4.2 had a memory leak that caused RAM to fill up over hour
 Workaround that is still active (can be removed once 2026.5.x is confirmed stable): daily full VM reboot via Proxmox cron at 04:10 (`qm reboot 101` in root crontab on 192.168.0.109).
 
 References:
+
 - [GitHub issue #167401](https://github.com/home-assistant/core/issues/167401) - memory leak + crash in 2026.4.0/4.1
 
 ### Periodic public 503 errors via Pangolin (diagnosed 2026-05-31)
@@ -206,6 +209,7 @@ Symptom: Uptime Kuma reports `ha.homelabor.net` down for ~1 minute every ~10 min
 Root cause: Newt (running on Proxmox host 192.168.0.109) health-checks HAOS at `http://192.168.0.202:8123/` on a ~10-minute interval with a 5-second timeout. HAOS occasionally takes longer than 5 seconds to respond (periodic internal task - exact cause unknown, possibly Recorder WAL flush or Supervisor health poll). With the default `hcUnhealthyThreshold=1`, a single failed check immediately marks the resource unhealthy and Traefik returns 503.
 
 Fix applied 2026-05-31 (via direct DB update on VPS + Pangolin restart):
+
 - `hcTimeout`: 5s -> 10s (more time for HAOS to respond)
 - `hcUnhealthyThreshold`: 1 -> 2 (two consecutive failures needed; HAOS always recovers within 30 seconds so the second check succeeds)
 

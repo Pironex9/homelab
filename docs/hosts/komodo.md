@@ -270,6 +270,7 @@ This ran across two days and several false starts before the actual root cause (
 **Symptom:** After a Proxmox host reboot at 21:08 CEST, Komodo UI and Jellyfin intermittently unreachable ("works once, doesn't work the next time"). `komodo-mongo-1` was crash-looping with `exitCode=139` (SIGSEGV), roughly every 60-120 seconds, restart count climbing continuously.
 
 **Ruled out during diagnosis:**
+
 - Not OOM-killed - host had 14 GB free, LXC cgroup `memory.events` showed `oom_kill: 0`
 - Not disk-related - 5.5 GB free on the LXC rootfs, no I/O errors in `dmesg`
 - Not CPU instruction-set incompatibility - host CPU (i5-8400) supports AVX/AVX2/SSE4.2
@@ -287,6 +288,7 @@ Before restoring the pre-incident backup a second time and just re-fighting the 
 **The actual fix:** set `GLIBC_TUNABLES=glibc.pthread.rseq=1` as an environment variable on the mongo container. This re-enables RSEQ for glibc and works around the kernel bug entirely - **no image pin, no data wipe needed.**
 
 **Final resolution (2026-07-06):**
+
 1. Restored LXC 105 from the pre-incident backup (`vzdump-lxc-105-2026_07_05-02_06_23.tar.zst`) a second time - recovering the original data, the unpinned `image: mongo`, and all Server registrations
 2. Added `GLIBC_TUNABLES: "glibc.pthread.rseq=1"` to the `mongo` service's `environment:` block in `/opt/komodo/mongo.compose.yaml`
 3. Raised `KOMODO_MONITORING_INTERVAL` from the default `15-sec` to `5-min` in `compose.env` (see CPU section below)
@@ -299,6 +301,7 @@ Before restoring the pre-incident backup a second time and just re-fighting the 
 **Was the CPU spike part of the same kernel bug, or a separate issue?** Not fully isolated - the CPU fix (`5-min` monitoring interval) was applied at the same time as reverting to the old data/image, so it's possible the high CPU was specific to `komodo-core` polling a freshly-reinitialized, mostly-empty database every 15 seconds (unlikely to be CPU-heavy on its own per the small number of resources), or it may be a second symptom of the same broken-RSEQ kernel bug degrading glibc pthread synchronization in Core's own multi-threaded (tokio) runtime. A [related GitHub issue](https://github.com/moghtech/komodo/issues/277) confirms `KOMODO_MONITORING_INTERVAL` is a legitimate, documented lever for Komodo's baseline CPU/resource usage regardless of cause, so the change is being kept either way.
 
 **Lessons:**
+
 - **Search for the exact error/symptom before assuming it's environment-specific.** A specific web search for "mongod SIGSEGV exit code 139" immediately surfaced a known, upstream-confirmed kernel bug with an official one-line workaround - this would have saved a full day of image-pinning, data-wiping, and CPU-capping band-aids.
 - **A kernel bug can look exactly like an application bug.** The segfault pattern (crashes at a fixed-ish interval, no useful logs, reproducible on fresh data) had all the hallmarks of "this specific database version is broken here" - but the actual defect was three layers down, in kernel RSEQ handling.
 - **`GLIBC_TUNABLES=glibc.pthread.rseq=1`** is the workaround for MongoDB (and potentially other glibc/tcmalloc-based) containers segfaulting on Linux kernel 6.19+, until distros ship the kernel fix.

@@ -257,6 +257,7 @@ networks:
 ```
 
 **Key points:**
+
 - Server runs in LXC (NOT privileged needed)
 - Port 8082 exposed for WebUI + API
 - Config + InfluxDB data persisted in volumes
@@ -316,6 +317,7 @@ http://192.168.0.110:8082
 ```
 
 **Expected:**
+
 - Dashboard loads ✅
 - No disks shown yet (collector not installed)
 
@@ -472,6 +474,7 @@ WantedBy=multi-user.target
 ```
 
 **Key points:**
+
 - `Type=oneshot` - Runs once when triggered
 - `User=root` - Required for smartctl disk access
 - Logs to systemd journal
@@ -503,6 +506,7 @@ WantedBy=timers.target
 ```
 
 **Schedule:**
+
 - First run: 5 minutes after boot
 - Subsequent runs: Every 1 hour
 
@@ -556,6 +560,7 @@ Main: Completed
 ```
 
 **Look for:**
+
 - ✅ "Collecting smartctl results for..."
 - ✅ "Publishing smartctl results for..."
 - ✅ "Main: Completed"
@@ -614,6 +619,7 @@ proxmox-pve (host)
 ```
 
 **All disks should show:**
+
 - ✅ Status indicator (Passed = green)
 - ✅ Current temperature
 - ✅ Capacity
@@ -646,6 +652,7 @@ Disk Details Page:
 ### **5. Historical Data**
 
 **Wait 2-3 hours, then check:**
+
 - Temperature graphs should show trends
 - Metrics updating hourly
 
@@ -897,6 +904,7 @@ level=error msg="smartctl detected a checksum error"
 ```
 
 **This is usually OK:**
+
 - Old SMART log entry
 - Previous cable/firmware issue
 - Data still collected successfully

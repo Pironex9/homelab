@@ -9,6 +9,7 @@
 [Homelable](https://github.com/Pouzor/homelable) is a self-hosted infrastructure visualization and monitoring tool. It provides an interactive drag-and-drop canvas for mapping homelab topology, live node status checks (ping, HTTP, TCP, SSH), automatic network scanning via nmap, and an MCP server for AI integration.
 
 Chosen over alternatives (Scanopy, homelab-hub, RackPeek) because:
+
 - MCP server allows Claude Code to query infrastructure state directly
 - Active development (weekly releases)
 - Simpler configuration than Scanopy (which was previously attempted but too complex)
@@ -171,6 +172,7 @@ Cron: 0 40 3 * * *
 ```
 
 Full nightly flow:
+
 - **03:00** - Komodo auto-update pulls new `homelable-backend` and `homelable-frontend` images (across all managed stacks fleet-wide)
 - **03:40** - `homelable-update` procedure: git pull MCP source → redeploy (rebuilds MCP + re-pulls images)
 

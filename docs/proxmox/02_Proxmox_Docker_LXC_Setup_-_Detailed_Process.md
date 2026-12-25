@@ -397,11 +397,13 @@ docker compose up -d
 
 ### /tmp problem
 **Problem:**
+
 - `/tmp` is part of the root filesystem (60GB)
 - Copying a large backup to `/tmp` → filesystem filled up
 - SSH/HTTP connection dropped
 
 **Solution:**
+
 - **NEVER** copy large files to `/tmp` or `/root`
 - Use the dedicated storage (`/mnt/storage` = 5.5TB)
 

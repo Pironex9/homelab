@@ -47,12 +47,14 @@
 ### **Why VM and not Docker?**
 
 **Docker Compose DISADVANTAGES:**
+
 - ❌ No Supervisor
 - ❌ No Add-on Store
 - ❌ USB passthrough is cumbersome
 - ❌ Not officially supported
 
 **HA OS VM ADVANTAGES:**
+
 - ✅ Full HA ecosystem (Supervisor, Add-ons, HACS)
 - ✅ Official support
 - ✅ Simple USB/Zigbee passthrough
@@ -67,6 +69,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/Proxmo
 ```
 
 **Script automatically:**
+
 - ✅ Downloads the latest HA OS image (16.3)
 - ✅ UEFI boot setup (OVMF firmware)
 - ✅ Optimal VM configuration (q35, kvm64)
@@ -75,6 +78,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/Proxmo
 - ✅ Starts the VM
 
 **Result:**
+
 - **VM ID:** 101
 - **Name:** haos-16.3
 - **CPU:** 2 cores
@@ -85,12 +89,14 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/Proxmo
 ### **Manual installation problems (that we avoided):**
 
 **Previous failed attempts:**
+
 - ❌ Manual QCOW2 import → would not boot
 - ❌ Using SeaBIOS → stuck at boot
 - ❌ Old HA OS version (13.2) → incompatible with Proxmox 9.1.2
 - ❌ Port conflict (8123) → with old Docker HA
 
 **Community script SOLVED:**
+
 - ✅ UEFI boot (OVMF)
 - ✅ Latest HA OS (16.3)
 - ✅ Correct machine type (q35)
@@ -117,6 +123,7 @@ scsihw: virtio-scsi-pci
 ### **First login:**
 
 **HA WebUI (http://192.168.0.202:8123):**
+
 1. Create Account
 2. Name, username, password
 3. Location: YOUR_CITY, YOUR_COUNTRY
@@ -154,6 +161,7 @@ lsusb | grep -i "CP210\|10c4"
 **USB passthrough to VM:**
 
 **Proxmox WebUI:**
+
 1. VM 101 → Hardware → Add → USB Device
 2. Use USB Vendor/Device ID
 3. Vendor/Device: `10c4:ea60`
@@ -176,6 +184,7 @@ ls -lh /dev/ttyUSB*
 ### **Installing Mosquitto MQTT Broker:**
 
 **HA WebUI:**
+
 1. Settings → Add-ons → Add-on Store
 2. Official add-ons → **Mosquitto broker**
 3. Install
@@ -189,6 +198,7 @@ ls -lh /dev/ttyUSB*
 **Add repository:**
 
 **HA WebUI:**
+
 1. Settings → Add-ons → Add-on Store
 2. ⋮ (three dots) → Repositories
 3. Add repository URL:
@@ -198,6 +208,7 @@ ls -lh /dev/ttyUSB*
 4. Add → Close
 
 **Install add-on:**
+
 1. Refresh page (F5)
 2. Zigbee2MQTT → Install (~2 minutes)
 3. Configuration tab
@@ -227,11 +238,13 @@ advanced:
 ```
 
 **Important settings:**
+
 - `mqtt.server`: Mosquitto broker (internal HA network)
 - `serial.port`: USB dongle device
 - `serial.adapter`: `ezsp` (SONOFF Dongle Plus)
 
 **Start add-on:**
+
 1. ✅ Start on boot
 2. ✅ Watchdog
 3. ❌ Auto-update (before testing!)
@@ -260,14 +273,17 @@ advanced:
 **IMPORTANT:** Z2M → HA communication goes through MQTT!
 
 **HA WebUI:**
+
 1. Settings → Devices & Services
 2. **MQTT** discovered → **Add**
 3. Submit (default settings)
 
 **Ignoring discovered integrations:**
+
 - **Sonoff Zigbee 3.0 USB Dongle** → **Ignore** (ZHA auto-discovery, not needed!)
 
 **Result:**
+
 - MQTT integration: Configured ✅
 - Z2M Bridge appears as a device
 - Paired Zigbee devices appear automatically!
@@ -281,12 +297,14 @@ advanced:
 **Reset method:** Philips Hue App reset
 
 **Steps:**
+
 1. Install **Philips Hue Bluetooth** app (Android/iOS)
 2. Connect to lamp via Bluetooth
 3. Lamp Settings → Delete
 4. Lamp reset ✅
 
 **Pairing in Z2M:**
+
 1. Z2M WebUI → **Permit join (All)** ON
 2. ~10-30 seconds → Lamp pairs automatically
 3. Appears in Devices list
@@ -294,6 +312,7 @@ advanced:
 
 **OTA firmware update:**
 ⚠️ **SLOW!** ~1-2 hours per lamp
+
 - Progresses at ~1% per minute
 - DO NOT interrupt!
 - Lamp stays ON
@@ -306,6 +325,7 @@ advanced:
 **Reset method:** 5x ON/OFF
 
 **Steps:**
+
 1. Switch: ON (2 sec) → OFF (2 sec) → repeat 5x
 2. 5th time: LEAVE IT ON
 3. Lamp flashes/pulses → Reset mode ✅
@@ -313,6 +333,7 @@ advanced:
 5. ~10-30 sec → Pairs
 
 **In Z2M:**
+
 - Rename: "EMOS Living room"
 - Test: ON/OFF, brightness, RGB color
 
@@ -321,6 +342,7 @@ advanced:
 **Reset method:** Button for 5 seconds
 
 **Steps:**
+
 1. Check battery (CR1632)
 2. Open cover
 3. Reset button (on top or in hole on side)
@@ -330,10 +352,12 @@ advanced:
 7. ~10-30 sec → Pairs
 
 **In Z2M:**
+
 - Rename: "Front door"
 - Test: Magnet close (true) / far (false)
 
 **Automatically appears in HA:**
+
 - `binary_sensor.bejárati_ajto_contact`
 - `sensor.bejárati_ajto_battery`
 - `sensor.bejárati_ajto_linkquality`
@@ -354,6 +378,7 @@ cat /srv/docker-data/homeassistant/automations.yaml
 ### **Installing File Editor Add-on:**
 
 **HA WebUI:**
+
 1. Settings → Add-ons → Add-on Store
 2. Official add-ons → **File editor**
 3. Install
@@ -363,6 +388,7 @@ cat /srv/docker-data/homeassistant/automations.yaml
 ### **Copying automations:**
 
 **File Editor (sidebar):**
+
 1. Left file tree → `automations.yaml`
 2. Delete content (if `[]` is there)
 3. **PASTE** the full old automations.yaml content
@@ -377,11 +403,13 @@ nano /config/automations.yaml
 ```
 
 **Reload automations:**
+
 1. Developer Tools → YAML tab
 2. AUTOMATIONS → Reload
 3. OR: Settings → System → AUTOMATIONS → Reload
 
 **Result:**
+
 - ✅ Automations appear (Settings → Automations)
 - ✅ Automations fixed - device_id references replaced with entity_id after devices were paired in Zigbee2MQTT
 
@@ -417,6 +445,7 @@ triggers:
 ```
 
 **Create mapping table when devices are paired:**
+
 - Old ZHA entities → New Z2M entities
 - Find & Replace for each automation
 - Rewrite device ID automations
@@ -497,6 +526,7 @@ snapraid scrub  # Monthly (bit rot check)
 **Create storage:**
 
 **Proxmox WebUI:**
+
 1. Datacenter → Storage → Add → Directory
 2. **ID:** `backup-hdd`
 3. **Directory:** `/mnt/storage/backup/proxmox`
@@ -515,6 +545,7 @@ pvesm add dir backup-hdd --path /mnt/storage/backup/proxmox --content backup
 ### **Backup Schedule setup:**
 
 **Proxmox WebUI:**
+
 1. Datacenter → Backup → Add
 2. **Storage:** `backup-hdd` (HDD!)
 3. **Schedule:** `02:30` (Systemd calendar format!)
@@ -562,6 +593,7 @@ ls -lh /mnt/storage/backup/proxmox/dump/
 ### **Snapshot strategy (NVMe):**
 
 **WHEN to take a snapshot:**
+
 - Before a Proxmox update
 - Before a major update (Docker, HA OS)
 - Before trying a new configuration
@@ -582,6 +614,7 @@ pct delsnapshot 100 pre-docker-update-20251225
 ```
 
 **OR Proxmox WebUI:**
+
 - VM/LXC → Snapshots tab → Take Snapshot
 
 ### **Full backup timeline:**
@@ -698,6 +731,7 @@ pause
 ```
 
 **Robocopy flags:**
+
 - `/MIR` = Mirror mode (deletes what's not in source)
 - `/Z` = Restartable (can continue after interruption)
 - `/W:5` = Retry wait 5 seconds
@@ -740,6 +774,7 @@ D:\Scripts\proxmox-backup-sync.bat
 **OR simpler:** Do NOT use `net use` in the script!
 
 **Windows Credential Manager remembers the password:**
+
 - First run: Asks for password
 - After that: Logs in automatically
 
@@ -757,6 +792,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
 **To run on every login:**
 
 **Task Scheduler:**
+
 1. Create Task
 2. **General:**
    - ✅ Run only when user is logged on
@@ -771,6 +807,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
 ### **Manual run (RECOMMENDED!):**
 
 **Simplest:**
+
 1. Turn on Windows
 2. Double-click: `D:\Scripts\proxmox-backup-sync.bat`
 3. Wait ~5-10 minutes (copies only changes)
@@ -938,6 +975,7 @@ nano /config/configuration.yaml
 ### **Zigbee2MQTT:**
 
 **Z2M WebUI → Settings → Tools:**
+
 - Touchlink factory reset (for Philips lamps)
 - Permit join (All/Specific)
 - Network map (graphical)
@@ -994,6 +1032,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
 **Problem:** Stuck at "Booting from Hard Disk" or "Starting serial terminal"
 
 **Solution:**
+
 1. **STOP** attempting manual QCOW2 import
 2. **Use the community script:**
    ```bash
@@ -1004,6 +1043,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
 ### **Zigbee device won't pair:**
 
 **Checks:**
+
 1. **USB dongle accessible?**
    ```bash
    ls /dev/ttyUSB*  # In HA Terminal
@@ -1040,6 +1080,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
 ### **Proxmox backup errors:**
 
 **"unable to create backup":**
+
 1. **Storage accessible?**
    ```bash
    ls -ld /mnt/storage/backup/proxmox
@@ -1055,6 +1096,7 @@ cmdkey /add:192.168.0.109 /user:smbuser /pass:PASSWORD
    - VM: QCOW2/RAW OK ✅
 
 **"backup retention cleanup failed":**
+
 - Keep last/weekly/monthly numbers too small?
 - Enough space?
   ```bash
@@ -1139,6 +1181,7 @@ robocopy "\\192.168.0.109\Storage\backup\proxmox\dump" "D:\Backups\Proxmox" /MIR
 ✅ **Automations copied and fixed** from old HA  
 ✅ **Docker HA removed** from LXC (port freed)  
 ✅ **Full backup strategy:**  
+
   - Proxmox backup (daily to HDD)  
   - SnapRAID (media protection)  
   - Snapshot (pre-update on NVMe)  
@@ -1146,6 +1189,7 @@ robocopy "\\192.168.0.109\Storage\backup\proxmox\dump" "D:\Backups\Proxmox" /MIR
 ✅ **3-2-1 rule met** (3 copies, 2 media, 1 offsite)
 
 **Working system:**
+
 - 🏠 Home Assistant: http://192.168.0.202:8123
 - 📡 Zigbee2MQTT: Sidebar or :8099
 - 💾 Automatic backup: Nightly 02:30

@@ -639,6 +639,7 @@ sudo firewall-cmd --reload
 ### 2026-04-08 - GUI freeze on boot + Dolphin hangs
 
 **Symptoms:**
+
 - Desktop completely frozen on boot, nothing worked
 - Dolphin file browser hanging for 60+ seconds on any folder open
 - Console occasionally freezing while typing
@@ -652,6 +653,7 @@ sudo firewall-cmd --reload
 3. **Stale kscreen monitor config** - Saved monitor configuration was invalid, triggering `Applying output configuration failed!` which contributed to the kwin crashes.
 
 **Fixes applied:**
+
 - `sudo systemctl disable --now mnt-claudemgmt.automount` (immediate relief)
 - `rm -rf ~/.local/share/kscreen/` (fixed kwin crash loop)
 - `sudo grubby --update-kernel=ALL --args="nvidia_drm.fbdev=1"` (permanent NVIDIA fix)

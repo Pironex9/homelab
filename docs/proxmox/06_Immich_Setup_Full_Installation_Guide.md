@@ -134,6 +134,7 @@ cat /proc/sys/vm/swappiness
 ```
 
 **What does swappiness=10 mean?**
+
 - RAM <90% → Swap NOT used
 - RAM >95% → Swap activates
 - **Fewer SSD writes, longer lifespan!** ✅
