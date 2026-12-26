@@ -175,6 +175,12 @@ journalctl -u karakeep-workers.service -f
 
 **Recommendation:** Only power on Nobara PC when needed, or accept idle power cost if PC already runs frequently.
 
+### Estimate what tagging adds
+
+At the estimated 80–100 W idle draw, 30 days of continuous uptime would use 57.6–72 kWh before adding any inference load. At an illustrative €0.25/kWh, that's about €14–18. This is the cost of the idle hours if the PC would otherwise be off, with negligible standby draw.
+
+If the PC already runs for other tasks, compare cumulative kWh at the wall over two similar periods, one with tagging enabled and one without. Keep the rest of the workload and the equipment on the meter comparable. Include the time the machine remains on between tagging jobs if you would normally switch it off. Multiply the difference by your electricity rate; for time-of-use billing, use the rate for each measured block. See this [wall-meter walkthrough](https://www.ministryofgaming.com/blog/gaming-pc-electricity) for a worked example that separates active and waiting hours.
+
 ## Troubleshooting
 
 ### Cannot Connect from Proxmox
