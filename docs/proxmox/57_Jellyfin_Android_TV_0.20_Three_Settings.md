@@ -1,6 +1,6 @@
 # Jellyfin Android TV 0.20: Three Settings the Update Changed
 
-**Date:** 2026-11-21
+**Date:** 2026-11-21 (bedroom AC3 case and the 0.20.1 Auto change added 2026-12-28)
 **Hostname:** docker-host (LXC 100, Jellyfin 12.4.0) + two Android TVs
 **IP address:** 192.168.0.110 (server), 192.168.0.49 (bedroom TV)
 
@@ -13,8 +13,9 @@ Jellyfin for Android TV 0.20.0 was released on 2026-11-10 and auto-updated on bo
 | AC3 episodes stutter on the living-room TV | AC3 dropped from the device profile when the TV reports no passthrough | Bitstream Dolby Digital audio: **Enable** |
 | An anime with ASS subtitles never starts on the bedroom TV | ASS is still burned in server-side unless a new, default-off option is enabled | Direct play ASS subtitles: **on** |
 | The English E-AC3 track of the same anime is silent | The TV claims E-AC3 passthrough it cannot deliver | Bitstream Dolby Digital Plus: **Disable** |
+| AC3 films are silent on the bedroom TV (found 2026-12-28 on 0.20.3) | AC3 was sent to the TV unconverted, and this TV does not play it | Bitstream Dolby Digital audio: **Disable** |
 
-All three live in **Settings > Playback > Advanced playback preferences** (Hungarian UI: Beállítások > Lejátszás > Fejlett lejátszási beállítások). The labels and defaults below were read from the v0.20.0 source, not guessed from the UI.
+All three live in **Settings > Playback > Advanced playback preferences** (Hungarian UI: Beállítások > Lejátszás > Fejlett lejátszási beállítások), inside the Jellyfin app: open it with the gear icon in the app's top bar, not from the TV's own settings. The two Dolby modes are one level deeper, under **Media codecs** (HU: Médiakodekek). The labels and defaults below were read from the v0.20.0 source, not guessed from the UI.
 
 ## Telling the two app versions apart in the server log
 
@@ -38,6 +39,12 @@ BitstreamAudioMode.DISABLE -> false
 ```
 
 A TV playing through its own speakers has no passthrough, so AC3 fell out of the profile. The server then remuxed every AC3 episode to HLS with the audio converted (`-codec:v:0 copy`, AC3 to `libfdk_aac`), and that is what stuttered. The files were ruled out first: the same Columbo episodes had been DirectPlay on 0.19.10, and `mpdecimate` over 120 s found no duplicated or dropped frames.
+
+**Changed in 0.20.1:** Auto now also accepts the format when the device has a decoder for it, not only when passthrough is available. The snippet above is 0.20.0; 0.20.1 through 0.20.3 read:
+
+```kotlin
+BitstreamAudioMode.AUTO -> isPassthroughAudioAvailable(context, format.mimeType) || mediaTest.hasAudioDecoder(format.mimeType)
+```
 
 Fix: **Bitstream Dolby Digital audio** (HU: *Bitstream Dolby Digital hang*) under **Media codecs** set to **Enable**. The next episode started with no `TranscodeManager` line at all, which means DirectPlay.
 
@@ -83,11 +90,31 @@ frame=16107 fps=1464 ... speed=59.2x
 
 Video untouched, audio converted to stereo AAC at 59x realtime, no measurable server load.
 
+## 4. AC3 on the bedroom TV: it looked like a user account problem (2026-12-28)
+
+The report was that one Jellyfin account had sound on the bedroom TV and another had none in any film. Playback permissions were identical on both accounts. The difference was what each had played:
+
+| Account | Played that evening | Audio | Sound |
+|---|---|---|---|
+| A | three films | AC3 5.1 | none |
+| B | one anime episode | Opus 2.0 | yes |
+
+The AC3 films ran as DirectPlay, so the TV received the AC3 track unconverted. The bedroom TV had been set to Enable in November, and Enable puts AC3 in the profile without checking whether the device can play it. Why this TV stays silent on AC3 is not proven; it is the same symptom as the E-AC3 case above.
+
+Fix: **Bitstream Dolby Digital audio** set to **Disable** on the bedroom TV. The next start had sound, and the session showed the audio being converted while the video was copied:
+
+```
+TranscodeReasons: AudioCodecNotSupported
+-map 0:0 -map 0:1 -codec:v:0 copy -codec:a:0 libfdk_aac -ac 6 -ab 448000
+```
+
+These modes are stored per device, not per Jellyfin account (`UserPreferences` uses the app's default `SharedPreferences`), so one change covers everyone who uses that TV.
+
 ## What each TV is set to now
 
 | Setting | Bedroom TV | Living-room TV |
 |---|---|---|
-| Bitstream Dolby Digital audio | Enable | Enable |
+| Bitstream Dolby Digital audio | Disable (was Enable until 2026-12-28) | Enable |
 | Bitstream Dolby Digital Plus | Disable | Auto (untouched) |
 | Direct play ASS subtitles | on | off (untouched) |
 | Direct play PGS subtitles | on (default) | on (default) |
@@ -99,4 +126,5 @@ The living-room DD+ setting was deliberately left on Auto. Disable would force e
 1. Find the client version in the `SessionManager` lines of `/srv/docker-data/jellyfin/log/log_YYYYMMDD.log`. Logs only go back about three days, but `GET /System/ActivityLog/Entries` goes further.
 2. Look for the newest `FFmpeg.*.log`. `Transcode` with a `subtitles=` filter means a burned-in subtitle. `DirectStream` with `-codec:v:0 copy` means only the audio or the container was converted. No new file at all means DirectPlay.
 3. `GET /Sessions` shows `PlayMethod`, `AudioStreamIndex` and `SubtitleStreamIndex` of a running playback. That is the quickest way to see which track the client actually selected.
-4. Before re-encoding a file (see [doc 34](34_Transcode_Free_Re-encode_AV1_to_H264.md)), check whether a client setting already covers the format. Two of the three problems here would otherwise have led to a re-encode.
+4. If one account has sound and another does not on the same TV, compare the audio codecs they played before looking at the accounts.
+5. Before re-encoding a file (see [doc 34](34_Transcode_Free_Re-encode_AV1_to_H264.md)), check whether a client setting already covers the format. Two of the three problems here would otherwise have led to a re-encode.
