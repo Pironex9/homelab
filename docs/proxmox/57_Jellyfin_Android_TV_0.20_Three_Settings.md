@@ -1,6 +1,6 @@
 # Jellyfin Android TV 0.20: Three Settings the Update Changed
 
-**Date:** 2026-11-21 (bedroom AC3 case and the 0.20.1 Auto change added 2026-12-28)
+**Date:** 2026-11-21 (bedroom AC3 case and the 0.20.1 Auto change added 2026-12-28, audio output and living-room E-AC3 on 2026-12-29)
 **Hostname:** docker-host (LXC 100, Jellyfin 12.4.0) + two Android TVs
 **IP address:** 192.168.0.110 (server), 192.168.0.49 (bedroom TV)
 
@@ -116,10 +116,11 @@ These modes are stored per device, not per Jellyfin account (`UserPreferences` u
 |---|---|---|
 | Bitstream Dolby Digital audio | Disable (was Enable until 2026-12-28) | Enable |
 | Bitstream Dolby Digital Plus | Disable | Auto (untouched) |
+| Audio output | Downmix to stereo (since 2026-12-29, see [doc 60](60_Jellyfin_Quiet_Dialogue_Stereo_Downmix.md)) | Direct |
 | Direct play ASS subtitles | on | off (untouched) |
 | Direct play PGS subtitles | on (default) | on (default) |
 
-The living-room DD+ setting was deliberately left on Auto. Disable would force every E-AC3 track through the same HLS remux that stuttered there in November, and no E-AC3 playback on that TV has failed yet. The test is the same anime with the English track chosen before starting: sound means Auto works there, silence means it needs Disable too.
+The living-room DD+ setting was deliberately left on Auto. Disable would force every E-AC3 track through the same HLS remux that stuttered there in November, and no E-AC3 playback on that TV has failed yet. On 2026-12-27 a film with an E-AC3 5.1 track ran there as DirectPlay (app 0.20.2), so the profile includes E-AC3. The server cannot tell whether the TV actually played the sound, but nobody reported silence. If it is ever silent there, it needs Disable too.
 
 ## Checking a "won't play" or "stutters" report next time
 
