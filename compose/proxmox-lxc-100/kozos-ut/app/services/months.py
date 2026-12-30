@@ -2,14 +2,29 @@
 user owes the petrol user."""
 from __future__ import annotations
 
+import calendar
+import json
 from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.models import Day, Extra, Settlement, User
 from app.services import pricing, rates, refuels
+
+
+class NotCreditor(Exception):
+    pass
+
+
+class NotEnded(Exception):
+    pass
+
+
+class AmountChanged(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -48,7 +63,10 @@ def prices(s: Session, month: str) -> Prices:
 
 def breakdown(s: Session, month: str) -> dict[str, dict]:
     """Every number behind a day price, as plain strings and integers: a paid
-    month stores this as JSON."""
+    month stores this as JSON and is read back from it."""
+    paid = s.get(Settlement, month)
+    if paid is not None:
+        return json.loads(paid.prices_json)
     p = prices(s, month)
 
     def one(car: str) -> dict:
@@ -114,3 +132,47 @@ def open_months(s: Session, today: str) -> list[MonthState]:
 
 def open_balance(s: Session, today: str) -> int:
     return sum(m.balance_minor for m in open_months(s, today))
+
+
+def unrecorded_weekdays(s: Session, month: str, start_date: str) -> list[str]:
+    recorded = {d.date for d in days(s, month)}
+    year, number = int(month[:4]), int(month[5:])
+    return [date for week in calendar.monthcalendar(year, number) for day in week[:5] if day
+            and (date := f"{month}-{day:02d}") >= start_date and date not in recorded]
+
+
+def is_creditor(user: User, balance_minor: int) -> bool:
+    """Whoever gets the money says it arrived. With nothing owed, either may."""
+    return balance_minor == 0 or (balance_minor > 0) == (user.car == "petrol")
+
+
+def settle(s: Session, user: User, month: str, expected_minor: int, today: str) -> Settlement:
+    paid = s.get(Settlement, month)
+    if paid is not None:
+        return paid   # a double tap
+    m = state(s, month, today)
+    if not m.ended:
+        raise NotEnded(month)
+    if not is_creditor(user, m.balance_minor):
+        raise NotCreditor(month)
+    if m.balance_minor != expected_minor:
+        raise AmountChanged(month)
+    paid = Settlement(
+        month=month, balance_minor=m.balance_minor,
+        petrol_days=m.petrol_days, petrol_day_minor=m.petrol_day_minor,
+        electric_days=m.electric_days, electric_day_minor=m.electric_day_minor,
+        extras_minor=m.extras_minor, prices_json=json.dumps(breakdown(s, month)),
+        paid_by=user.id, paid_at=clock.now_utc())
+    s.add(paid)
+    s.flush()
+    return paid
+
+
+def unsettle(s: Session, user: User, month: str) -> None:
+    paid = s.get(Settlement, month)
+    if paid is None:
+        return
+    if paid.paid_by != user.id:
+        raise NotCreditor(month)
+    s.delete(paid)
+    s.flush()

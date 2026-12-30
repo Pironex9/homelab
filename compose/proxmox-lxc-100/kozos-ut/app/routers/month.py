@@ -72,11 +72,15 @@ def month(request: Request, ym: str, closed: int = 0, user: User = Depends(requi
             rows.sort(key=lambda r: r[0] != user.car)   # own car first, as everywhere
         items = [(e, e.amount_minor if e.owed_by != user.id else -e.amount_minor)
                  for e in months.extras(s, ym)]
+        paid = s.get(Settlement, ym)
+        names = {user.id: user.name, other.id: other.name}
     start = request.app.state.settings.start_date[:7]
     return view.page(
         request, "month.html", user, other=other, ym=ym, today=today, closed=closed,
         weeks=_weeks(ym, recorded), recorded=recorded, state=state, rows=rows, items=items,
         balance=view.owed_to(user, state.balance_minor) if state else None,
+        paid=paid, names=names,
+        creditor=state and months.is_creditor(user, state.balance_minor),
         before=_step(ym, -1) if ym > start else None,
         after=_step(ym, 1) if ym < today[:7] else None)
 
@@ -186,4 +190,50 @@ def delete_item(request: Request, extra_id: int, user: User = Depends(require_us
             days.delete_extra(s, user, extra_id)
         except days.PaidMonth:
             return _closed(ym)
+    return RedirectResponse(f"/month/{ym}", status_code=303)
+
+
+def _settle_page(request, s, user, ym, balance_minor, status_code=200, changed=False):
+    start = request.app.state.settings.start_date
+    return view.page(request, "settle.html", user, status_code, ym=ym, changed=changed,
+                     other=view.other(s, user), expected=balance_minor,
+                     balance=view.owed_to(user, balance_minor),
+                     empty=months.unrecorded_weekdays(s, ym, start))
+
+
+@router.get("/month/{ym}/settle")
+def settle_form(request: Request, ym: str, user: User = Depends(require_user)):
+    _month(ym)
+    with request.app.state.db.session() as s:
+        state = _state(s, ym)
+        if (state is None or state.paid or not state.ended
+                or not months.is_creditor(user, state.balance_minor)):
+            return RedirectResponse(f"/month/{ym}", status_code=303)
+        return _settle_page(request, s, user, ym, state.balance_minor)
+
+
+@router.post("/month/{ym}/settle")
+def settle(request: Request, ym: str, expected_minor: int = Form(...),
+           user: User = Depends(require_user)):
+    _month(ym)
+    with request.app.state.db.session() as s:
+        try:
+            months.settle(s, user, ym, expected_minor, clock.today())
+        except months.NotCreditor:
+            raise HTTPException(status_code=403) from None
+        except (months.NotEnded, rates.Missing):
+            raise HTTPException(status_code=409) from None
+        except months.AmountChanged:
+            return _settle_page(request, s, user, ym, _state(s, ym).balance_minor, 409, True)
+    return RedirectResponse(f"/month/{ym}", status_code=303)
+
+
+@router.post("/month/{ym}/unsettle")
+def unsettle(request: Request, ym: str, user: User = Depends(require_user)):
+    _month(ym)
+    with request.app.state.db.session() as s:
+        try:
+            months.unsettle(s, user, ym)
+        except months.NotCreditor:
+            raise HTTPException(status_code=403) from None
     return RedirectResponse(f"/month/{ym}", status_code=303)

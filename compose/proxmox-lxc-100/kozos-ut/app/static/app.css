@@ -86,7 +86,8 @@ main { max-width: 480px; margin: 0 auto; padding: var(--s-2) var(--s-4) var(--s-
 .days small { display: block; color: var(--ink-2); font-size: var(--fs-xs); }
 .days a { display: block; padding: var(--s-2) 0; text-decoration: none; }
 .days__sum { font-weight: 800; }
-.days .item { grid-template-columns: 14px 1fr auto auto; overflow-wrap: anywhere; }
+.days .item { overflow-wrap: anywhere; }
+.days .item:has(form) { grid-template-columns: 14px 1fr auto auto; }
 .dot--item { border: 2px solid var(--ink-2); }
 
 /* ---------- month ---------- */
@@ -99,6 +100,12 @@ main { max-width: 480px; margin: 0 auto; padding: var(--s-2) var(--s-4) var(--s-
 .cal__day--later { border-color: transparent; color: var(--ink-2); font-weight: 400; }
 .cal__day[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
 a.cal__day:hover { border-color: var(--ink-2); }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
+.chips a { display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap);
+           border: 1.5px solid var(--line); border-radius: 9px; background: var(--surface);
+           font-weight: 600; text-decoration: none; }
+.chips a:hover { border-color: var(--ink-2); }
 
 /* ---------- price ---------- */
 .price { margin: var(--s-2) 0 var(--s-5); }

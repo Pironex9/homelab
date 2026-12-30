@@ -5,3 +5,10 @@
 {%- elif minor < 0 %}{% if so_far %}Eddig {% endif %}{{ sum }} tartozol.
 {%- else %}Nincs tartozás.{% endif -%}
 {%- endmacro %}
+
+{% macro settled(minor, other) -%}
+{%- set sum %}<span class="num"><strong>{{ minor | abs | eur }}</strong>-t</span>{% endset -%}
+{%- if minor > 0 %}{{ other.name }} {{ sum }} fizetett.
+{%- elif minor < 0 %}{{ sum }} fizettél.
+{%- else %}Nem volt tartozás.{% endif -%}
+{%- endmacro %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/debt.html" import debt %}
+{% block title %}Kifizetés · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/month/{{ ym }}" aria-label="Vissza a hónaphoz">{{ icon("left") }}</a>
+  <h1>Kifizetés, {{ ym | month_name }}</h1>
+</header>
+<main>
+  {% if changed %}<p class="error" role="alert">Közben változott az összeg. Nézd meg az újat, mielőtt lezárod.</p>{% endif %}
+  <p class="statement">{{ debt(balance, other) }}</p>
+  {% if empty %}
+  <section class="today">
+    <h2>{{ empty | length }} munkanap üres. Így jó?</h2>
+    <p class="today__state">Ha valamelyiken együtt mentetek, koppints rá, és pótold.</p>
+    <p class="chips">{% for date in empty %}<a href="/day/{{ date }}" aria-label="{{ date | day }}">{{ date[8:] | int }}.</a>{% endfor %}</p>
+  </section>
+  {% endif %}
+  <form class="form" method="post" action="/month/{{ ym }}/settle">
+    <input type="hidden" name="expected_minor" value="{{ expected }}">
+    <button class="btn" type="submit">{{ "Kifizetve" if balance else "Hónap lezárása" }}</button>
+    <p class="hint">{% if balance %}Akkor nyomd meg, ha a pénz megjött. {% endif %}Utána a hónap számai nem változnak. Ha tévedtél, visszavonhatod.</p>
+  </form>
+</main>
+{% endblock %}
