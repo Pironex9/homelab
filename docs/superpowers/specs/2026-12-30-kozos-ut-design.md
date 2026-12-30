@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-30
 **Status:** approved design (2026-12-30, after a grilling pass). Phase 1 is built and runs on
-LXC 100 since 2026-12-30, on the LAN only: no public route and no reminder yet.
+LXC 100 since 2026-12-30, public through Pangolin the same day; no reminder yet.
 **Needed by:** 2027-01-15 (Friday), the first shared day. Phase 1 has to be live by
 then; if it is late, missed days are filled in from the month view.
 **Name:** `kozos-ut` - directory, container, database and URL
