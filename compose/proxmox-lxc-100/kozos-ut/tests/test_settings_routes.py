@@ -9,7 +9,7 @@ def _today(on):
     on("2027-02-10")
 
 
-def save(c, key="wear", value="8", when="next"):
+def save(c, key="wear", value="8", when="2027-03"):
     return c.post("/settings", data={"key": key, "value": value, "from": when})
 
 
@@ -27,7 +27,7 @@ def test_from_next_month(users, petrol):
 
 def test_from_this_month(users, petrol):
     seed(users)
-    save(petrol, when="this")
+    save(petrol, when="2027-02")
     assert wear(users) == [6, 8, 8]
 
 
@@ -43,7 +43,7 @@ def test_settings_offers_ended_unpaid_months_only(users, petrol):
     assert wear(users) == [8, 6, 6]
 
 
-@pytest.mark.parametrize("when", ["", "only:2027-13", "only:2027-05", "2027-01"])
+@pytest.mark.parametrize("when", ["", "only:2027-13", "only:2027-05", "2027-01", "2027-04", "next"])
 def test_any_other_month_is_refused(users, petrol, when):
     seed(users)
     assert save(petrol, when=when).status_code in (409, 422)
@@ -74,3 +74,28 @@ def test_electric_cannot_set_wear(users, electric):
 def test_petrol_cannot_change_the_colleagues_numbers(users, petrol):
     seed(users)
     assert save(petrol, "electric_price", "0,45").status_code == 403
+
+
+def test_a_page_left_open_over_the_month_end_means_what_it_said(users, petrol, on):
+    seed(users)
+    assert '<option value="2027-03"' in petrol.get("/settings").text
+    on("2027-03-01")
+    save(petrol, when="2027-03")
+    assert wear(users) == [6, 6, 8]
+    r = save(petrol, value="9", when="2027-02")
+    assert r.status_code == 422 and "Válaszd ki" in text(r)
+    assert wear(users) == [6, 6, 8]
+
+
+def test_a_typo_keeps_the_chosen_month(users, petrol):
+    seed(users, d18="petrol")
+    r = save(petrol, value="hat", when="only:2027-01")
+    assert '<option value="only:2027-01" selected' in r.text
+
+
+@pytest.mark.parametrize("key, typo", [
+    ("petrol_price", "175"), ("petrol_use", "62"), ("wear", "600"), ("shared_km", "2000"),
+    ("electric_price", "39"), ("electric_use", "194")])
+def test_a_forgotten_comma_is_noticed(users, petrol, key, typo):
+    r = save(petrol, key, typo)
+    assert r.status_code == 422 and "Ez túl sok" in text(r)

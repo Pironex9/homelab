@@ -53,7 +53,7 @@ def test_every_form_has_its_own_id(app, petrol):
 
 @pytest.mark.parametrize("field, typed, says", [
     ("litres", "sok", "liter"), ("litres", "0", "liter"), ("litres", "900", "liter"),
-    ("total", "ötven", "összeg"), ("odometer", "98", "km-óra"),
+    ("total", "ötven", "összeg"), ("total", "71.990", "összeg"), ("total", "7,20", "€/l"), ("odometer", "98", "km-óra"),
     ("odometer", "85000", "85 323"), ("date", "2027-01-21", "Jövő"), ("date", "tegnap", "dátum"),
     ("date", "20270120", "dátum"), ("date", "", "dátum")])
 def test_a_typo_keeps_the_form_filled_in(app, petrol, field, typed, says):
@@ -86,7 +86,8 @@ def test_save_as_it_is(app, petrol):
 
 def test_a_changed_number_is_asked_about_again(app, petrol):
     token = asked(send(petrol, litres="20,5"))
-    assert send(petrol, litres="4,1", asked=token, confirm="yes").status_code == 422
+    r = send(petrol, litres="22", asked=token, confirm="yes")
+    assert r.status_code == 422 and "3,3 l/100 km" in text(r)
     assert len(rows(app)) == 3
 
 
@@ -127,3 +128,27 @@ def test_electric_gets_403_on_every_refuel_route(app, electric):
 
 def test_menu_has_it_for_the_petrol_user(app, petrol):
     assert 'href="/refuels"' in petrol.get("/").text
+
+
+def test_back_button_and_a_correction_is_not_lost(app, petrol):
+    send(petrol)
+    r = send(petrol, litres="42")
+    assert r.status_code == 409
+    assert "már elmentetted" in text(r) and 'value="42"' in r.text
+    assert 'name="form_id" value="f1"' not in r.text
+    assert len(rows(app)) == 4
+
+
+def test_a_late_entry_names_the_tank_it_would_spoil(app, petrol):
+    r = send(petrol, date="2026-12-26", odometer="300", litres="40", total="70,00")
+    assert r.status_code == 422
+    assert "december 27., vasárnap" in text(r) and "180,0 l/100 km" in text(r)
+
+
+def test_ids_out_of_range_are_not_records(app, petrol):
+    for bad in ("0", "-1", "9" * 20):
+        assert petrol.get(f"/refuels/{bad}").status_code in (404, 422), bad
+        assert send(petrol, f"/refuels/{bad}").status_code in (404, 422), bad
+        assert petrol.post(f"/refuels/{bad}/delete").status_code in (303, 404, 422), bad
+        assert petrol.post(f"/extras/{bad}/delete").status_code in (404, 422), bad
+    assert len(rows(app)) == 3

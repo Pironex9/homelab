@@ -27,9 +27,10 @@
         {% if r.value is not none %}
         <label for="f-{{ r.key }}">Mikortól érvényes</label>
         <select id="f-{{ r.key }}" name="from">
-          <option value="next">{{ after | month_from }}</option>
-          <option value="this">már {{ month | month_from }}</option>
-          {% for m in ended %}<option value="only:{{ m }}">csak {{ m | month_name }}ra, javításként</option>{% endfor %}
+          {% macro option(value) %}<option value="{{ value }}"{% if r.typed_from == value %} selected{% endif %}>{% endmacro %}
+          {{ option(after) }}{{ after | month_from }}</option>
+          {{ option(month) }}már {{ month | month_from }}</option>
+          {% for m in ended %}{{ option("only:" ~ m) }}csak {{ m | month_name }}ra, javításként</option>{% endfor %}
         </select>
         {% endif %}
         {% if r.hint %}<p class="hint">{{ r.hint }}</p>{% endif %}

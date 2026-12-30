@@ -11,12 +11,13 @@ from app import clock
 from app.models import Refuel, User
 from app.money import fmt_km
 from app.services import pricing, rates
-from app.services.days import check_date
+from app.services.days import AlreadySent, check_date
 from app.services.pricing import Fill, Interval
-from app.strings.hu import S
+from app.strings.hu import S, number2
 
 MAX_MILLILITRES = 200_000
 TOLERANCE = Decimal("0.25")
+UNIT_PRICE = (Decimal("0.5"), Decimal(5))   # EUR per litre; outside it a number is mistyped
 
 
 class Refused(ValueError):
@@ -28,8 +29,14 @@ class BadOdometer(Refused):
 
 
 class LooksWrong(Exception):
-    def __init__(self, km: int, use_per_100: Decimal, reference: Decimal):
-        self.km, self.use_per_100, self.reference = km, use_per_100, reference
+    """Carries the first strange interval, and a token naming all of them: an
+    answer only counts for the intervals it was asked about."""
+
+    def __init__(self, strange: list[tuple[Interval, Decimal]]):
+        first, self.reference = strange[0]
+        self.km, self.use_per_100 = first.km, first.use_per_100
+        self.closed_on = first.closed_on
+        self.token = "|".join(f"{i.odometer}-{i.km}-{i.millilitres}" for i, _ in strange)
 
 
 def rows(s: Session) -> list[Refuel]:
@@ -55,9 +62,8 @@ def fills(s: Session) -> list[Fill]:
 def listing(s: Session) -> list[tuple[Refuel, Interval | None]]:
     """Newest first, each full tank with the interval it closed."""
     found = rows(s)
-    full = [r.id for r in found if r.is_full]
-    closed = dict(zip(full[1:], pricing.intervals(as_fill(r) for r in found)))
-    return [(r, closed.get(r.id)) for r in reversed(found)]
+    closed = {i.odometer: i for i in pricing.intervals(as_fill(r) for r in found)}
+    return [(r, closed.get(r.odometer)) for r in reversed(found)]
 
 
 def complete_odometer(previous: int | None, typed: str) -> int:
@@ -78,39 +84,74 @@ def complete_odometer(previous: int | None, typed: str) -> int:
     return value
 
 
-def _check(s: Session, new: Fill, others: list[Refuel], confirmed: bool) -> None:
+def _check(new: Fill, others: list[Refuel]) -> None:
     if not 0 < new.millilitres <= MAX_MILLILITRES or new.total_minor <= 0:
         raise ValueError("refuel")
+    unit_price = Decimal(10 * new.total_minor) / new.millilitres
+    if not UNIT_PRICE[0] <= unit_price <= UNIT_PRICE[1]:
+        raise Refused(S["odd_price"].format(price=number2(unit_price)))
     for r in others:
         if r.date < new.date and r.odometer >= new.odometer or r.odometer == new.odometer:
             raise BadOdometer(S["odo_low"].format(km=fmt_km(r.odometer)))
         if r.date > new.date and r.odometer <= new.odometer:
             raise BadOdometer(S["odo_high"].format(km=fmt_km(r.odometer)))
-    if confirmed or not new.is_full:
-        return
-    closed = pricing.intervals(
-        [as_fill(r) for r in others if r.odometer < new.odometer] + [new])
-    if not closed or closed[-1].skipped:
-        return
-    counted = [i.use_per_100 for i in closed[:-1] if not i.skipped]
-    reference = counted[-1] if counted else rates.known(s, new.date[:7]).get("petrol_use")
-    use = closed[-1].use_per_100
-    if reference and abs(use - reference) > reference * TOLERANCE:
-        raise LooksWrong(closed[-1].km, use, reference)
+
+
+def _strange(s: Session, before: list[Fill], after: list[Fill]) -> list[tuple[Interval, Decimal]]:
+    """Intervals this change makes or alters whose consumption is far from the
+    counted one before them. A late entry can spoil the interval after it too."""
+    def key(i: Interval):
+        return i.odometer, i.km, i.millilitres, i.skipped
+    known = {key(i) for i in pricing.intervals(before)}
+    found, last = [], None
+    for i in pricing.intervals(after):
+        if i.skipped:
+            continue
+        reference = last or rates.known(s, i.closed_on[:7]).get("petrol_use")
+        if key(i) not in known and reference and (
+                abs(i.use_per_100 - reference) > reference * TOLERANCE):
+            found.append((i, reference))
+        else:
+            last = i.use_per_100
+    return found
+
+
+def _ask(s: Session, new: Fill, before: list[Refuel], others: list[Refuel],
+         confirmed: str, missed: bool) -> bool:
+    """Raises LooksWrong unless it was answered. With missed, the strange
+    intervals stop counting; returns whether that includes the new fill's own."""
+    strange = _strange(s, [as_fill(r) for r in before], [as_fill(r) for r in others] + [new])
+    if not strange:
+        return False
+    question = LooksWrong(strange)
+    if confirmed != question.token:
+        raise question
+    if not missed:
+        return False
+    closing = {i.odometer for i, _ in strange}
+    for r in others:
+        if r.odometer in closing:
+            r.skip = 1
+    return new.odometer in closing
 
 
 def add(s: Session, user: User, form_id: str, date: str, typed_odometer: str,
         millilitres: int, total_minor: int, is_full: bool, skip: bool, today: str,
-        confirmed: bool = False) -> Refuel:
+        confirmed: str = "", missed: bool = False) -> Refuel:
     sent = s.scalars(select(Refuel).where(Refuel.form_id == form_id)).one_or_none()
-    if sent is not None:
-        return sent   # the same form again: a double tap or a back button
+    if sent is not None:   # a double tap, or a back button and a correction
+        if (sent.deleted_at or not str(sent.odometer).endswith(typed_odometer.replace(" ", ""))
+                or (sent.date, sent.millilitres, sent.total_minor, sent.is_full, sent.skip) != (
+                    date, millilitres, total_minor, is_full, skip or missed)):
+            raise AlreadySent(form_id)
+        return sent
     check_date(date, today)
     others = rows(s)
     odometer = complete_odometer(
         max((r.odometer for r in others if r.date <= date), default=None), typed_odometer)
     new = Fill(date, odometer, millilitres, total_minor, is_full, skip)
-    _check(s, new, others, confirmed)
+    _check(new, others)
+    skip = _ask(s, new, others, others, confirmed, missed) or skip
     refuel = Refuel(form_id=form_id, date=date, odometer=odometer, millilitres=millilitres,
                     total_minor=total_minor, is_full=int(is_full), skip=int(skip),
                     created_at=clock.now_utc())
@@ -121,15 +162,18 @@ def add(s: Session, user: User, form_id: str, date: str, typed_odometer: str,
 
 def update(s: Session, refuel_id: int, date: str, typed_odometer: str, millilitres: int,
            total_minor: int, is_full: bool, skip: bool, today: str,
-           confirmed: bool = False) -> Refuel | None:
+           confirmed: str = "", missed: bool = False) -> Refuel | None:
     """The whole odometer reading here: there is one to correct already."""
     refuel = get(s, refuel_id)
     if refuel is None:
         return None
     check_date(date, today)
     odometer = complete_odometer(None, typed_odometer)
+    before = rows(s)
+    others = [r for r in before if r.id != refuel_id]
     new = Fill(date, odometer, millilitres, total_minor, is_full, skip)
-    _check(s, new, [r for r in rows(s) if r.id != refuel_id], confirmed)
+    _check(new, others)
+    skip = _ask(s, new, before, others, confirmed, missed) or skip
     refuel.date, refuel.odometer, refuel.millilitres = date, odometer, millilitres
     refuel.total_minor, refuel.is_full, refuel.skip = total_minor, int(is_full), int(skip)
     s.flush()

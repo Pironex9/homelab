@@ -20,9 +20,14 @@ class FutureDate(Exception):
     pass
 
 
+class AlreadySent(Exception):
+    """This form was saved before, with other data in it."""
+
+
 def check_date(date: str, today: str) -> None:
-    # fromisoformat also reads "20270118"; dates are compared as text here.
-    if Date.fromisoformat(date).isoformat() != date:
+    # fromisoformat also reads "20270118"; dates are compared as text here. A
+    # year like 0027 would count in the balance on a month no page can show.
+    if Date.fromisoformat(date).isoformat() != date or date < "2020":
         raise ValueError(date)
     if date > today:
         raise FutureDate(date)
@@ -51,15 +56,18 @@ def set_day(s: Session, user: User, date: str, car: str | None, today: str) -> N
 
 def add_extra(s: Session, user: User, form_id: str, date: str, amount_minor: int,
               owed_by: int, note: str, today: str) -> Extra:
+    note = note.strip()[:200]
     sent = s.scalars(select(Extra).where(Extra.form_id == form_id)).one_or_none()
-    if sent is not None:
-        return sent   # the same form again: a double tap or a back button
+    if sent is not None:   # a double tap, or a back button and a correction
+        if sent.deleted_at or (sent.date, sent.amount_minor, sent.owed_by, sent.note) != (
+                date, amount_minor, owed_by, note):
+            raise AlreadySent(form_id)
+        return sent
     _open_date(s, date, today)
-    note = note.strip()
     if not note or amount_minor <= 0 or s.get(User, owed_by) is None:
         raise ValueError("item")
     extra = Extra(form_id=form_id, date=date, amount_minor=amount_minor, owed_by=owed_by,
-                  note=note[:200], created_by=user.id, created_at=clock.now_utc())
+                  note=note, created_by=user.id, created_at=clock.now_utc())
     s.add(extra)
     s.flush()
     return extra

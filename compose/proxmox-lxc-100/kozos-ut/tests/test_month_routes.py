@@ -203,3 +203,23 @@ def test_home_leads_to_month_day_and_price(app, petrol):
     page = petrol.get("/").text
     for path in (MONTH, "/day/2027-01-22", "/price/2027-01"):
         assert f'href="{path}"' in page
+
+
+def test_an_item_shows_without_prices(users, petrol):
+    seed(users, skip=("wear",))
+    add_item(petrol, users)
+    page = petrol.get(MONTH)
+    assert "parkolás" in text(page) and "+2,00 €" in text(page) and "/delete" in page.text
+
+
+def test_back_button_and_a_corrected_item_is_not_lost(app, petrol):
+    add_item(petrol, app)
+    r = add_item(petrol, app, amount="3,00")
+    assert r.status_code == 409
+    assert "már elmentetted" in text(r) and 'value="3,00"' in r.text
+    assert 'name="form_id" value="x1"' not in r.text
+
+
+def test_an_item_cannot_land_in_a_month_no_page_shows(app, petrol):
+    assert add_item(petrol, app, date="0027-01-20").status_code == 422
+    assert post_day(petrol, "0027-01-20", "petrol").status_code == 404

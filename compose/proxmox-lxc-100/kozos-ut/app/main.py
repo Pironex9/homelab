@@ -83,7 +83,11 @@ async def origin_guard(request: Request, call_next):
         if origin is not None:
             hosts = {request.headers.get("host"),
                      request.headers.get("x-forwarded-host")}
-            if urlsplit(origin).netloc not in hosts:
+            try:
+                known = urlsplit(origin).netloc in hosts
+            except ValueError:   # "http://[::1"
+                known = False
+            if not known:
                 return PlainTextResponse("forbidden", status_code=403)
         elif request.headers.get("sec-fetch-site") not in (
                 None, "same-origin", "none"):

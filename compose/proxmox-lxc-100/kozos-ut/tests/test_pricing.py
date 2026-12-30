@@ -1,4 +1,5 @@
 from dataclasses import replace
+from fractions import Fraction
 
 from app.services.pricing import (Fill, day_price, electric_energy, intervals,
                                   petrol_energy)
@@ -18,7 +19,7 @@ def price(energy, wear="6"):
 
 def test_worked_example():
     e = january(DEC)
-    assert e.cents_per_km == D(14292) / D(1323)
+    assert e.cents_per_km == Fraction(14292, 1323)
     assert round(e.use_per_100, 1) == D("6.2")
     assert e.measured_month == "2026-12"
     assert price(e) == 336
@@ -81,6 +82,13 @@ def test_electric():
 
 def test_wear_moves_the_price():
     assert price(january(DEC), wear="8") == 376
+
+
+def test_an_exact_half_cent_is_not_lost_in_a_division():
+    """5556 / 528 has no finite decimal form; times 22 km plus wear it is 363.5."""
+    fills = [Fill("2026-12-01", 10000, 30000, 5000, True, False),
+             Fill("2026-12-20", 10528, 33000, 5556, True, False)]
+    assert day_price(D(22), january(fills).cents_per_km, D(6)) == 364
 
 
 def test_day_price_rounds_half_up():

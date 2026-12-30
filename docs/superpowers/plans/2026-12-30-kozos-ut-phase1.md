@@ -413,7 +413,9 @@ automation:
         response_variable: r
         continue_on_error: true
       - condition: template
-        value_template: "{{ not (r is defined and r.status == 200 and not r.content.remind) }}"
+        value_template: >-
+          {{ not (r is defined and r.status == 200 and r.content is mapping
+          and r.content.date == now().date() | string and r.content.remind is false) }}
       - action: notify.mobile_app_<device>
         data:
           title: Közös út

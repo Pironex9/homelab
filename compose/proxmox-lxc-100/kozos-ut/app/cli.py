@@ -2,10 +2,12 @@
 
     docker compose exec kozos-ut python -m app.cli create-user anna "Anna" --car petrol
     docker compose exec kozos-ut python -m app.cli reset-password anna
+    docker exec kozos-ut python -m app.cli check-backup daily-20270120T010000Z.sqlite
 """
 from __future__ import annotations
 
 import getpass
+import sqlite3
 import sys
 
 from app import config, migrate, security
@@ -58,12 +60,29 @@ def reset_password(username: str) -> None:
     print(f"Password reset for {username}.")
 
 
+def check_backup(name: str) -> None:
+    path = config.load().backup_dir / name
+    try:
+        # only look: never create the file, or a WAL next to it
+        con = sqlite3.connect(f"{path.as_uri()}?mode=ro&immutable=1", uri=True)
+        result = con.execute("PRAGMA integrity_check").fetchone()[0]
+        days, last = con.execute("SELECT count(*), max(date) FROM day").fetchone()
+        con.close()
+    except sqlite3.Error as e:
+        sys.exit(f"NOT usable: {e}")
+    if result != "ok":
+        sys.exit(f"NOT usable: {result}")
+    print(f"ok, {days} recorded days, the last is {last}")
+
+
 if __name__ == "__main__":
     match sys.argv[1:]:
         case ["create-user", username, name, "--car", car]:
             create_user(username, name, car)
         case ["reset-password", username]:
             reset_password(username)
+        case ["check-backup", name]:
+            check_backup(name)
         case _:
             sys.exit("usage: create-user <username> <name> --car petrol|electric "
-                     "| reset-password <username>")
+                     "| reset-password <username> | check-backup <file>")

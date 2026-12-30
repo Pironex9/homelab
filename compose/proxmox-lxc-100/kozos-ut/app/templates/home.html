@@ -30,9 +30,9 @@
   {% if older %}
   <ul class="older">
     {% for month, minor in older %}
-    <li><a href="/month/{{ month }}{% if minor > 0 %}/settle{% endif %}">
+    <li><a href="/month/{{ month }}{% if minor >= 0 %}/settle{% endif %}">
       <span>{{ month | month_name | capitalize }}: <b class="num">{{ minor | abs | eur }}</b>
-        <small>{% if minor > 0 %}{{ other.name }} tartozik{% else %}Te tartozol{% endif %}, még nincs kifizetve</small></span>
+        <small>{% if minor > 0 %}{{ other.name }} tartozik, még nincs kifizetve{% elif minor < 0 %}Te tartozol, még nincs kifizetve{% else %}Nincs tartozás, még nincs lezárva{% endif %}</small></span>
       {{ icon("right") }}</a></li>
     {% endfor %}
   </ul>

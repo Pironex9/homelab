@@ -103,3 +103,9 @@ def test_cross_site_post_is_refused(petrol):
     r = petrol.post("/logout", headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
     assert petrol.get("/_guarded").status_code == 200
+
+
+def test_a_malformed_origin_is_refused_not_a_crash(client):
+    r = client.post("/login", data={"username": "x", "password": "y"},
+                    headers={"origin": "http://[::1"})
+    assert r.status_code == 403

@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Path, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import User
+
+RowId = Annotated[int, Path(ge=1, lt=2 ** 63)]   # beyond it SQLite raises
 
 
 def other(s: Session, user: User):

@@ -34,7 +34,7 @@ def test_future_day_is_refused(s):
         days.set_day(s, user(s, "petrol"), "2027-01-21", "petrol", TODAY)
 
 
-@pytest.mark.parametrize("date", ["20270118", "2027-W03-1", "2027-1-18", "2027-02-30", "", "tegnap"])
+@pytest.mark.parametrize("date", ["20270118", "0027-01-18", "1999-12-31", "2027-W03-1", "2027-1-18", "2027-02-30", "", "tegnap"])
 def test_only_a_plain_iso_date_is_a_date(s, date):
     """fromisoformat also reads 20270118, which would sort and group wrong."""
     with pytest.raises(ValueError):
@@ -51,6 +51,22 @@ def _item(s, form_id="f1", date="2027-01-18", **kw):
 def test_same_item_form_twice_is_one_item(s):
     assert _item(s).id == _item(s).id
     assert s.query(Extra).count() == 1
+
+
+@pytest.mark.parametrize("change", [
+    {"amount_minor": 300}, {"note": "autópálya"}, {"date": "2027-01-19"}, {"owed_by": 1}])
+def test_the_same_form_with_other_data_is_not_a_success(s, change):
+    """Back button, a correction, save: it must not vanish silently."""
+    _item(s, owed_by=2)
+    with pytest.raises(days.AlreadySent):
+        _item(s, **{"owed_by": 2} | change)
+    assert s.query(Extra).one().amount_minor == 200
+
+
+def test_a_deleted_item_sent_again_is_not_a_success(s):
+    days.delete_extra(s, user(s, "petrol"), _item(s).id)
+    with pytest.raises(days.AlreadySent):
+        _item(s)
 
 
 def test_an_item_needs_a_note_and_a_real_debtor(s):

@@ -18,6 +18,11 @@ S = {
     "future_date": "Jövőbeli dátumra még nem rögzíthetsz.",
     "bad_litres": "A litert számmal írd be, például 41,4.",
     "bad_total": "Az összeget így írd be: 71,99.",
+    "odd_price": "Ez {price} €/l lenne. Nézd meg a litert és az összeget.",
+    "refuel_sent": "Ezt az űrlapot más adatokkal már elmentetted. Ha azt javítanád, koppints "
+                   "rá a listában. Ha ez egy másik tankolás, nyomd meg újra a Mentést.",
+    "item_sent": "Ezt az űrlapot más adatokkal már elmentetted. Ha azt javítanád, előbb töröld "
+                 "a hónap oldalán. Ha ez egy másik tétel, nyomd meg újra a Mentést.",
     "no_note": "Írd be, mi ez a tétel.",
     "no_debtor": "Válaszd ki, ki tartozik vele.",
 }
@@ -69,6 +74,10 @@ def number(value: Decimal | str) -> str:
 def number1(value: Decimal) -> str:
     """One decimal, for anything measured."""
     return f"{value.quantize(Decimal('0.1'), ROUND_HALF_UP)}".replace(".", ",")
+
+
+def number2(value: Decimal) -> str:
+    return f"{value.quantize(Decimal('0.01'), ROUND_HALF_UP)}".replace(".", ",")
 
 
 def litres(millilitres: int) -> str:

@@ -41,7 +41,7 @@ def test_at_zero_either_may(s, car):
 def test_settle_refuses_a_changed_amount(s):
     add_days(s, **FIVE)
     add_days(s, d25="petrol")
-    with pytest.raises(months.AmountChanged):
+    with pytest.raises(months.Changed):
         settle(s)
     assert s.get(Settlement, JAN) is None
 
@@ -108,6 +108,11 @@ def app(users, on):
     return users
 
 
+def pay(c, **kw):
+    days = ",".join(f"2027-01-{d}" for d in (15, 25, 26, 27, 28, 29))
+    return c.post(PAGE, data={"expected_minor": "466", "seen": days} | kw)
+
+
 def paid(app):
     with app.state.db.session() as s:
         return s.get(Settlement, JAN)
@@ -131,7 +136,7 @@ def test_nothing_empty_says_nothing(app, petrol):
 
 def test_pay_and_undo(app, petrol, electric):
     assert f'href="{PAGE}"' in petrol.get("/").text
-    r = petrol.post(PAGE, data={"expected_minor": "466"})
+    r = pay(petrol)
     assert (r.status_code, r.headers["location"]) == (303, "/month/2027-01")
     mine, theirs = petrol.get("/month/2027-01"), electric.get("/month/2027-01")
     assert "Béla 4,66 €-t fizetett." in text(mine) and "4,66 €-t fizettél." in text(theirs)
@@ -144,7 +149,7 @@ def test_pay_and_undo(app, petrol, electric):
 
 
 def test_paid_breakdown_still_adds_up_to_the_paid_price(app, petrol):
-    petrol.post(PAGE, data={"expected_minor": "466"})
+    pay(petrol)
     with app.state.db.session() as s:
         upset(s)
     page = text(petrol.get("/price/2027-01"))
@@ -154,7 +159,7 @@ def test_paid_breakdown_still_adds_up_to_the_paid_price(app, petrol):
 
 def test_a_changed_amount_is_shown_again(app, petrol, electric):
     electric.post("/day/2027-01-25", data={"date": "2027-01-25", "car": "petrol"})
-    r = petrol.post(PAGE, data={"expected_minor": "466"})
+    r = pay(petrol)
     assert r.status_code == 409 and paid(app) is None
     assert "Közben változott" in text(r) and "8,02 €" in text(r)
     assert 'name="expected_minor" value="802"' in r.text
@@ -165,22 +170,35 @@ def test_the_debtor_has_no_button(app, electric):
     page = electric.get("/month/2027-01")
     assert "/settle" not in page.text and "Anna jelöli" in text(page)
     assert electric.get(PAGE).headers["location"] == "/month/2027-01"
-    assert electric.post(PAGE, data={"expected_minor": "466"}).status_code == 403
+    assert pay(electric).status_code == 403
     assert paid(app) is None
 
 
 def test_a_running_or_paid_month_has_no_settle_page(app, petrol, on):
     assert petrol.get("/month/2027-02/settle").headers["location"] == "/month/2027-02"
     assert petrol.post("/month/2027-02/settle", data={"expected_minor": "0"}).status_code == 409
-    petrol.post(PAGE, data={"expected_minor": "466"})
+    pay(petrol)
     assert petrol.get(PAGE).headers["location"] == "/month/2027-01"
     assert petrol.get("/month/2027-13/settle").status_code == 404
     assert petrol.post(PAGE, data={"expected_minor": "sok"}).status_code == 422
 
 
 def test_a_day_in_a_paid_month_is_shown_but_closed(app, petrol):
-    petrol.post(PAGE, data={"expected_minor": "466"})
+    pay(petrol)
     page = petrol.get("/month/2027-01")
     assert 'aria-label="január 18., hétfő: A te autód"' in page.text
     assert "/day/" not in page.text
     assert day(app, "2027-01-18").car == "petrol"
+
+
+def test_another_empty_day_is_shown_before_closing(app, petrol, electric):
+    """The amount is the same, the list that was approved is not."""
+    electric.post("/day/2027-01-15", data={"date": "2027-01-15", "car": "none"})
+    r = pay(petrol)
+    assert r.status_code == 409 and paid(app) is None
+    assert "Közben változott" in text(r) and "5 munkanap üres" in text(r)
+    assert pay(petrol, seen=",".join(f"2027-01-{d}" for d in range(25, 30))).status_code == 303
+
+
+def test_a_double_tap_on_paid_is_fine(app, petrol):
+    assert [pay(petrol).status_code, pay(petrol).status_code] == [303, 303]

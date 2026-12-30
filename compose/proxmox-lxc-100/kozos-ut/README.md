@@ -110,7 +110,9 @@ automation:
         response_variable: r
         continue_on_error: true
       - condition: template
-        value_template: "{{ not (r is defined and r.status == 200 and not r.content.remind) }}"
+        value_template: >-
+          {{ not (r is defined and r.status == 200 and r.content is mapping
+          and r.content.date == now().date() | string and r.content.remind is false) }}
       - action: notify.mobile_app_<device>
         data:
           title: Közös út
@@ -118,7 +120,8 @@ automation:
           data: {clickAction: "https://kozos-ut.example/", url: "https://kozos-ut.example/"}
 ```
 
-What `rest_command` does on a timeout is not documented. Test all three cases:
+It stays silent only on a clear "no" for today; anything else, a wrong page or
+an old answer included, notifies. What `rest_command` does on a timeout is not documented. Test all three cases:
 an unrecorded day notifies, a recorded one is silent, a stopped container
 notifies.
 
@@ -134,18 +137,22 @@ Off the container, the whole of LXC 100 is in the nightly Proxmox vzdump at
 
 ## Restore
 
-    docker compose stop kozos-ut
-    rm -f /srv/docker-data/kozos-ut/db.sqlite-wal \
-          /srv/docker-data/kozos-ut/db.sqlite-shm
-    cp /srv/docker-data/kozos-ut/backup/daily-<stamp>.sqlite \
-       /srv/docker-data/kozos-ut/db.sqlite
-    chown 1000:1000 /srv/docker-data/kozos-ut/db.sqlite
-    docker compose start kozos-ut
+Look at the copy first (the host has no `sqlite3`, so the app does it). It
+prints `ok` with the number of recorded days and the last one; an empty or
+broken file is an error.
 
-The `rm` comes before the copy and is not optional: SQLite replays any
-`db.sqlite-wal` it finds onto the `db.sqlite` next to it, the restored one
-included. Check a copy first with `sqlite3 <file> 'PRAGMA integrity_check'`,
-which must print `ok`.
+    cd /srv/docker-data/kozos-ut
+    docker exec kozos-ut python -m app.cli check-backup daily-<stamp>.sqlite
+    docker stop kozos-ut
+    mkdir before-restore && mv db.sqlite* before-restore/
+    cp backup/daily-<stamp>.sqlite db.sqlite
+    chown 1000:1000 db.sqlite
+    docker start kozos-ut
+
+The `mv` takes `db.sqlite-wal` and `db.sqlite-shm` along and is not optional:
+SQLite replays any WAL it finds onto the `db.sqlite` next to it, the restored
+one included. To undo the restore, stop the container and move the files in
+`before-restore/` back. Delete that directory once the app looks right.
 
 ## Rollback a bad deploy
 

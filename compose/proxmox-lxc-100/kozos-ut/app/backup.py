@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,21 +22,19 @@ def snapshot(db_path: Path, dest_dir: Path, tag: str = "daily") -> Path | None:
     dest_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dest = dest_dir / f"{tag}-{stamp}.sqlite"
+    # Under its final name only when complete. A container killed halfway runs
+    # no except block, and an empty file passes PRAGMA integrity_check.
+    part = dest_dir / f"{tag}.part"
+    part.unlink(missing_ok=True)
     source = sqlite3.connect(db_path)
-    target = sqlite3.connect(dest)
+    target = sqlite3.connect(part)
     try:
         with target:
             source.backup(target)
-    except Exception:
-        # sqlite3.connect(dest) already created the file. Leaving it behind
-        # would put a zero byte file at the top of the sorted list, which is
-        # exactly the one a restore reaches for and the one prune keeps.
-        target.close()
-        dest.unlink(missing_ok=True)
-        raise
     finally:
         target.close()
         source.close()
+    os.replace(part, dest)
     return dest
 
 

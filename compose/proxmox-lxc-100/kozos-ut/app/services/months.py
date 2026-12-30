@@ -6,6 +6,7 @@ import calendar
 import json
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,8 +24,8 @@ class NotEnded(Exception):
     pass
 
 
-class AmountChanged(Exception):
-    pass
+class Changed(Exception):
+    """Not the amount, or not the empty days, that were on the page."""
 
 
 @dataclass(frozen=True)
@@ -74,8 +75,8 @@ def breakdown(s: Session, month: str) -> dict[str, dict]:
         half = p.day_minor(car)
         # The page has to add up to the price that is charged, so the rounding
         # cent lands on whichever part is larger.
-        wear_minor = pricing.to_cents(2 * p.shared_km * p.wear)
-        energy_minor = pricing.to_cents(2 * p.shared_km * energy.cents_per_km)
+        wear_minor = pricing.to_cents(Fraction(2 * p.shared_km * p.wear))
+        energy_minor = pricing.to_cents(2 * Fraction(p.shared_km) * energy.cents_per_km)
         if energy_minor >= wear_minor:
             energy_minor = 2 * half - wear_minor
         else:
@@ -146,7 +147,8 @@ def is_creditor(user: User, balance_minor: int) -> bool:
     return balance_minor == 0 or (balance_minor > 0) == (user.car == "petrol")
 
 
-def settle(s: Session, user: User, month: str, expected_minor: int, today: str) -> Settlement:
+def settle(s: Session, user: User, month: str, expected_minor: int, today: str,
+           same_days: bool = True) -> Settlement:
     paid = s.get(Settlement, month)
     if paid is not None:
         return paid   # a double tap
@@ -155,8 +157,8 @@ def settle(s: Session, user: User, month: str, expected_minor: int, today: str) 
         raise NotEnded(month)
     if not is_creditor(user, m.balance_minor):
         raise NotCreditor(month)
-    if m.balance_minor != expected_minor:
-        raise AmountChanged(month)
+    if m.balance_minor != expected_minor or not same_days:
+        raise Changed(month)
     paid = Settlement(
         month=month, balance_minor=m.balance_minor,
         petrol_days=m.petrol_days, petrol_day_minor=m.petrol_day_minor,

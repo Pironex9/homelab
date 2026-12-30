@@ -10,15 +10,16 @@ from app.services import months, rates
 
 router = APIRouter()
 
-# key: label, unit, hint
+# key: label, unit, the most that can be right (a forgotten comma is not), hint
 FIELDS = {
-    "shared_km": ("Közös út, egy irányba", "km", None),
-    "wear": ("Kopás", "cent/km", "Gumi, olaj, szerviz. Mindkét autóra ugyanannyi."),
-    "petrol_use": ("Kezdő fogyasztás", "l/100 km",
+    "shared_km": ("Közös út, egy irányba", "km", 300, None),
+    "wear": ("Kopás", "cent/km", 50, "Gumi, olaj, szerviz. Mindkét autóra ugyanannyi."),
+    "petrol_use": ("Kezdő fogyasztás", "l/100 km", 25,
                    "Csak addig számít, amíg nincs két teli tank."),
-    "petrol_price": ("Kezdő benzinár", "€/l", "Csak addig számít, amíg nincs két teli tank."),
-    "electric_use": ("Fogyasztás", "kWh/100 km", None),
-    "electric_price": ("Töltés ára", "€/kWh", None),
+    "petrol_price": ("Kezdő benzinár", "€/l", 5,
+                     "Csak addig számít, amíg nincs két teli tank."),
+    "electric_use": ("Fogyasztás", "kWh/100 km", 60, None),
+    "electric_price": ("Töltés ára", "€/kWh", 3, None),
 }
 ZERO_OK = {"wear", "electric_price"}   # no wear charged, or free charging
 
@@ -32,8 +33,9 @@ def _render(request, s, user, status_code=200, error=None, saved=None):
                   "next": then.get(key) if then.get(key) != now.get(key) else None,
                   "editable": rates.may_set(user, key, key in now),
                   "error": error[1] if error and error[0] == key else None,
-                  "typed": error[2] if error and error[0] == key else None}
-            for key, (label, unit, hint) in FIELDS.items()}
+                  "typed": error[2] if error and error[0] == key else None,
+                  "typed_from": error[3] if error and error[0] == key else None}
+            for key, (label, unit, _, hint) in FIELDS.items()}
     other = view.other(s, user)
     owner = {user.car: user.name, other.car: other.name}
     groups = [("Közös", [rows["shared_km"], rows["wear"]]),
@@ -61,19 +63,23 @@ def save(request: Request, key: str = Form(""), value: str = Form(""),
             raise HTTPException(status_code=403)
 
         def refuse(message, status_code=422):
-            return _render(request, s, user, status_code, error=(key, message, value))
+            return _render(request, s, user, status_code, error=(key, message, value, when))
         try:
             number = parse_decimal(value, allow_zero=key in ZERO_OK)
         except ValueError:
             return refuse("Számot írj be, például 6,2.")
+        if number > FIELDS[key][2]:
+            return refuse(f"Ez túl sok. {FIELDS[key][1]} az egység, nem maradt ki egy vessző?")
+        # Real months, not "next": a page left open over the month's end still
+        # means what it said.
         month, only = this, False
-        if has_value and when == "next":
-            month = rates.next_month(this)
-        elif has_value and when.startswith("only:"):
+        if has_value and when.startswith("only:"):
             month, only = when.removeprefix("only:"), True
             if month >= this or month not in months.unpaid(s):
                 return refuse("Ez a hónap már nem módosítható.", 409)
-        elif has_value and when != "this":
-            return refuse("Válaszd ki, mikortól érvényes.")
+        elif has_value:
+            month = when
+            if month not in (this, rates.next_month(this)):
+                return refuse("Válaszd ki, mikortól érvényes.")
         rates.set_rate(s, user, key, number, month, only)
     return RedirectResponse(f"/settings?saved={key}", status_code=303)

@@ -26,7 +26,7 @@ def test_complete_odometer_refuses(prev, typed):
 
 def add(s, typed="985", ml=41044, form_id="f1", date=TODAY, full=True, skip=False, **kw):
     """After the December tanks: 662 km by default, 6.2 l/100 km."""
-    return refuels.add(s, user(s, "petrol"), form_id, date, typed, ml, 7200,
+    return refuels.add(s, user(s, "petrol"), form_id, date, typed, ml, ml * 175 // 1000,
                        full, skip, TODAY, **kw)
 
 
@@ -47,7 +47,7 @@ def test_an_impossible_tank_is_refused(s, ml):
 
 
 def test_a_late_entry_must_fit_between_its_neighbours(s):
-    late = dict(date="2026-12-20", ml=20000, full=False)
+    late = dict(date="2026-12-20", ml=5000, full=False)
     assert add(s, "000", **late).odometer == 85000
     for typed in ("400", "84600", "85323"):
         with pytest.raises(refuels.BadOdometer):
@@ -68,7 +68,7 @@ def test_more_than_25_percent_off_asks_first(s):
     assert len(refuels.rows(s)) == 3
     with pytest.raises(refuels.LooksWrong):
         add(s, "323", 46400, form_id="little")             # 4.64
-    add(s, "323", 77600, form_id="much", confirmed=True)
+    add(s, "323", 77600, form_id="much", confirmed=asked.value.token)
     assert len(refuels.rows(s)) == 4
 
 
@@ -126,11 +126,12 @@ def test_two_fills_on_one_day_stay_editable(s):
 
 def test_update_asks_too(s):
     last = refuels.rows(s)[-1]
-    with pytest.raises(refuels.LooksWrong):
-        change(s, last, millilitres=4140)
+    with pytest.raises(refuels.LooksWrong) as asked:
+        change(s, last, millilitres=20000)
     assert last.millilitres == 41400
-    change(s, last, millilitres=4140, confirmed=True)
-    assert last.millilitres == 4140
+    change(s, last, millilitres=20000, confirmed=asked.value.token)
+    assert last.millilitres == 20000
+    change(s, last, millilitres=20000, total_minor=3600)   # asked and answered already
 
 
 def test_update_of_a_deleted_one_is_none(s):
@@ -146,3 +147,62 @@ def test_listing_pairs_each_full_tank_with_its_interval(s):
     listed = refuels.listing(s)
     assert [(r.odometer, i.km if i else None) for r, i in listed] == [
         (85400, None), (85323, 668), (84655, 655), (84000, None)]
+
+
+def test_a_late_entry_that_spoils_the_next_interval_asks(s):
+    """23 km before a 41.4 litre tank: the new interval is fine, the next is
+    180 l/100 km and would set January's price."""
+    late = dict(typed="300", ml=40000, date="2026-12-26")
+    with pytest.raises(refuels.LooksWrong) as asked:
+        add(s, **late)
+    assert (asked.value.km, asked.value.closed_on, asked.value.reference) == (
+        23, "2026-12-27", D(40000) / 6450)
+    assert len(refuels.rows(s)) == 3
+
+
+def test_missed_marks_the_interval_that_was_asked_about(s):
+    late = dict(typed="300", ml=40000, date="2026-12-26")
+    with pytest.raises(refuels.LooksWrong) as asked:
+        add(s, **late)
+    add(s, **late, confirmed=asked.value.token, missed=True)
+    assert [(r.odometer, r.skip) for r in refuels.rows(s)] == [
+        (84000, 0), (84655, 0), (85300, 0), (85323, 1)]
+
+
+def test_an_edit_that_spoils_the_next_interval_asks(s):
+    with pytest.raises(refuels.LooksWrong) as asked:
+        change(s, refuels.rows(s)[1], typed_odometer="85000", millilitres=62000,
+               total_minor=10850)
+    assert asked.value.closed_on == "2026-12-27"
+
+
+def test_a_yes_belongs_to_the_interval_it_was_asked_about(s):
+    """985 meant 85 985; another fill at 86 000 came in, so now it is 86 985."""
+    with pytest.raises(refuels.LooksWrong) as asked:
+        add(s, "985", 20500)
+    add(s, "86000", 5000, form_id="other", full=False)
+    for missed in (False, True):
+        with pytest.raises(refuels.LooksWrong):
+            add(s, "985", 20500, confirmed=asked.value.token, missed=missed)
+    assert [r.odometer for r in refuels.rows(s)][-1] == 86000
+
+
+@pytest.mark.parametrize("total", [7199000, 414, 100])
+def test_an_impossible_price_per_litre_is_refused(s, total):
+    with pytest.raises(refuels.Refused):
+        refuels.add(s, user(s, "petrol"), "f1", TODAY, "985", 41044, total, True, False, TODAY)
+
+
+@pytest.mark.parametrize("change", [{"ml": 41144}, {"typed": "990"}, {"skip": True},
+                                    {"date": "2027-01-19"}])
+def test_the_same_form_with_other_data_is_not_a_success(s, change):
+    add(s)
+    with pytest.raises(days.AlreadySent):
+        add(s, **change)
+    assert len(refuels.rows(s)) == 4
+
+
+def test_a_deleted_refuel_sent_again_is_not_a_success(s):
+    refuels.delete(s, add(s).id)
+    with pytest.raises(days.AlreadySent):
+        add(s)

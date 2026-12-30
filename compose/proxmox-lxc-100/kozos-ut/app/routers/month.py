@@ -157,8 +157,8 @@ def add_item(request: Request, form_id: str = Form(""), date: str = Form(""),
              user: User = Depends(require_user)):
     typed = {"form_id": form_id, "date": date, "amount": amount, "owed_by": owed_by, "note": note}
     with request.app.state.db.session() as s:
-        def again(message):
-            return _item_form(request, s, user, typed, 422, S[message])
+        def again(message, status_code=422):
+            return _item_form(request, s, user, typed, status_code, S[message])
         try:
             minor = parse_amount(amount)
         except ValueError:
@@ -172,6 +172,9 @@ def add_item(request: Request, form_id: str = Form(""), date: str = Form(""),
                            clock.today())
         except days.PaidMonth:
             return _closed(date[:7])
+        except days.AlreadySent:
+            typed["form_id"] = uuid4().hex
+            return again("item_sent", 409)
         except days.FutureDate:
             return again("future_date")
         except ValueError:
@@ -180,7 +183,7 @@ def add_item(request: Request, form_id: str = Form(""), date: str = Form(""),
 
 
 @router.post("/extras/{extra_id}/delete")
-def delete_item(request: Request, extra_id: int, user: User = Depends(require_user)):
+def delete_item(request: Request, extra_id: view.RowId, user: User = Depends(require_user)):
     with request.app.state.db.session() as s:
         extra = s.get(Extra, extra_id)
         if extra is None:
@@ -213,17 +216,19 @@ def settle_form(request: Request, ym: str, user: User = Depends(require_user)):
 
 
 @router.post("/month/{ym}/settle")
-def settle(request: Request, ym: str, expected_minor: int = Form(...),
+def settle(request: Request, ym: str, expected_minor: int = Form(...), seen: str = Form(""),
            user: User = Depends(require_user)):
     _month(ym)
     with request.app.state.db.session() as s:
+        empty = months.unrecorded_weekdays(s, ym, request.app.state.settings.start_date)
         try:
-            months.settle(s, user, ym, expected_minor, clock.today())
+            months.settle(s, user, ym, expected_minor, clock.today(),
+                          same_days=seen == ",".join(empty))
         except months.NotCreditor:
             raise HTTPException(status_code=403) from None
         except (months.NotEnded, rates.Missing):
             raise HTTPException(status_code=409) from None
-        except months.AmountChanged:
+        except months.Changed:
             return _settle_page(request, s, user, ym, _state(s, ym).balance_minor, 409, True)
     return RedirectResponse(f"/month/{ym}", status_code=303)
 

@@ -103,3 +103,12 @@ def test_paid_older_month_line(users, petrol, electric, on):
     on("2027-02-01")
     assert "Január: 4,66 €" in text(petrol.get("/"))
     assert "Január: 4,66 €" in text(electric.get("/"))
+
+
+def test_an_ended_month_at_zero_still_waits_for_closing(users, petrol, electric, on):
+    """Its empty days would never be looked at otherwise."""
+    seed(users, d18="none")
+    on("2027-02-01")
+    for c in (petrol, electric):
+        page = c.get("/")
+        assert "Január: 0,00 €" in text(page) and "/month/2027-01/settle" in page.text

@@ -10,7 +10,7 @@
   <form class="form" method="post" action="/refuels/{{ refuel.id }}">
     {% include "partials/refuel_fields.html" %}
   </form>
-  <form class="form" method="post" action="/refuels/{{ refuel.id }}/delete" data-confirm="Törlöd ezt a tankolást?">
+  <form class="form" method="post" action="/refuels/{{ refuel.id }}/delete" data-confirm="Törlöd ezt a tankolást? Ha tényleg volt, inkább javítsd ki: nélküle hamis lesz a fogyasztás.">
     <button class="btn btn--danger" type="submit">Tankolás törlése</button>
   </form>
 </main>

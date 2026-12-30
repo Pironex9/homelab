@@ -38,3 +38,15 @@ def test_prune_keeps_the_newest(tmp_path):
     left = sorted(p.name for p in tmp_path.glob("daily-*.sqlite"))
     assert len(left) == 7
     assert left[0] == "daily-20260903T000000Z.sqlite"
+
+
+def test_a_killed_snapshot_never_looks_finished(db_path, tmp_path, monkeypatch):
+    """SIGKILL runs no except block, and an empty file passes integrity_check."""
+    sqlite3.connect(db_path).execute("CREATE TABLE t (x)").connection.close()
+
+    def killed(*_):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(backup.os, "replace", killed)
+    with pytest.raises(KeyboardInterrupt):
+        backup.snapshot(db_path, tmp_path / "b")
+    assert list((tmp_path / "b").glob("*.sqlite")) == []

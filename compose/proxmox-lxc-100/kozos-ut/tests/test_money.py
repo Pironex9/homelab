@@ -7,14 +7,15 @@ from app.money import fmt_eur, parse_amount, parse_decimal
 
 @pytest.mark.parametrize("text,minor", [
     ("12,50", 1250), ("12.50", 1250), ("12,5", 1250), ("12", 1200),
-    ("1 200", 120000), ("1200", 120000), ("1.200,50", 120050), (" 7 ", 700)])
+    ("999,99", 99999), ("1000", 100000), (" 7 ", 700)])
 def test_parse_amount_accepts(text, minor):
     assert parse_amount(text) == minor
 
 
 @pytest.mark.parametrize("text", [
     "", "abc", "-3", "0", "1,2,3", "12,345", "0,00", "12,", "0.500",
-    "12 50", "1 2", "1 2000", "١٢", "9" * 30])
+    "12 50", "1 200", "١٢", "9" * 30,
+    "71.990", "1.200", "1.200,50", "1000,01"])
 def test_parse_amount_rejects(text):
     with pytest.raises(ValueError):
         parse_amount(text)

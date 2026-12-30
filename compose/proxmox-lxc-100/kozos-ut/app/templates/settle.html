@@ -8,7 +8,7 @@
   <h1>Kifizetés, {{ ym | month_name }}</h1>
 </header>
 <main>
-  {% if changed %}<p class="error" role="alert">Közben változott az összeg. Nézd meg az újat, mielőtt lezárod.</p>{% endif %}
+  {% if changed %}<p class="error" role="alert">Közben változott a hónap. Nézd meg újra, mielőtt lezárod.</p>{% endif %}
   <p class="statement">{{ debt(balance, other) }}</p>
   {% if empty %}
   <section class="today">
@@ -19,6 +19,7 @@
   {% endif %}
   <form class="form" method="post" action="/month/{{ ym }}/settle">
     <input type="hidden" name="expected_minor" value="{{ expected }}">
+    <input type="hidden" name="seen" value="{{ empty | join(',') }}">
     <button class="btn" type="submit">{{ "Kifizetve" if balance else "Hónap lezárása" }}</button>
     <p class="hint">{% if balance %}Akkor nyomd meg, ha a pénz megjött. {% endif %}Utána a hónap számai nem változnak. Ha tévedtél, visszavonhatod.</p>
   </form>

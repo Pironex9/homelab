@@ -36,7 +36,7 @@ def index(request: Request, stale: int = 0, user: User = Depends(require_user)):
                 "amounts": {c: amount(today[:7], c) for c in days.CARS},
                 "balance": view.owed_to(user, sum(m.balance_minor for m in open_)),
                 "older": [(m.month, view.owed_to(user, m.balance_minor))
-                          for m in open_ if m.ended and m.balance_minor],
+                          for m in open_ if m.ended],
                 "recent": [(d, amount(d.date[:7], d.car)) for d in recent],
             }
     return view.page(request, "home.html", user, other=other, names=names, today=today,

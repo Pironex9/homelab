@@ -44,7 +44,7 @@
     {% endfor %}{% endfor %}
   </div>
 
-  {% if state %}
+  {% if rows or items %}
   <ul class="days">
     {% for car, count, minor, sum in rows %}
     <li>
@@ -58,7 +58,7 @@
       <span class="dot dot--item"></span>
       <span>{{ e.note }}<small>{{ e.date | day }}</small></span>
       <span class="num days__sum">{{ minor | plus }}</span>
-      {% if not state.paid %}
+      {% if not paid %}
       <form method="post" action="/extras/{{ e.id }}/delete" data-confirm="Törlöd ezt a tételt: {{ e.note }}?">
         <button class="icon-btn" aria-label="Törlés: {{ e.note }}">{{ icon("trash") }}</button>
       </form>

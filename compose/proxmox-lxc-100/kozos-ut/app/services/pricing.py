@@ -1,13 +1,16 @@
 """What a shared day costs. Pure arithmetic, no database.
 
-l/100 km x EUR/l is numerically cent/km, so energy is carried as an unrounded
-Decimal in cent/km all the way; the one rounding is the day price.
+l/100 km x EUR/l is numerically cent/km. Energy is carried as an exact Fraction
+in cent/km all the way: a Decimal division would turn 363.5 into 363.4999 and
+lose the cent. The one rounding is the day price.
 """
 from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
+from fractions import Fraction
+from math import floor
 
 
 @dataclass(frozen=True)
@@ -22,8 +25,9 @@ class Fill:
 
 @dataclass(frozen=True)
 class Interval:
-    """From one full tank to the next."""
+    """From one full tank to the next, which closes it."""
     closed_on: str
+    odometer: int
     km: int
     millilitres: int
     total_minor: int
@@ -36,7 +40,7 @@ class Interval:
 
 @dataclass(frozen=True)
 class Energy:
-    cents_per_km: Decimal
+    cents_per_km: Fraction
     use_per_100: Decimal
     unit_price: Decimal            # EUR per litre or kWh
     measured_month: str | None     # None: the starting values, not measured
@@ -55,7 +59,7 @@ def intervals(fills: Iterable[Fill]) -> list[Interval]:
         since.append(fill)
         if fill.is_full:
             closed.append(Interval(
-                closed_on=fill.date, km=fill.odometer - start.odometer,
+                closed_on=fill.date, odometer=fill.odometer, km=fill.odometer - start.odometer,
                 millilitres=sum(f.millilitres for f in since),
                 total_minor=sum(f.total_minor for f in since),
                 skipped=any(f.skip for f in since)))
@@ -69,25 +73,26 @@ def petrol_energy(month: str, closed: list[Interval],
     so it is known on the first day and its own refuels never move it."""
     counted = [i for i in closed if not i.skipped and i.closed_on[:7] < month]
     if not counted:
-        return Energy(start_use * start_price, start_use, start_price, None)
+        return Energy(Fraction(start_use * start_price), start_use, start_price, None)
     source = max(i.closed_on[:7] for i in counted)
     chosen = [i for i in counted if i.closed_on[:7] == source]
     km = sum(i.km for i in chosen)
     millilitres = sum(i.millilitres for i in chosen)
     total = sum(i.total_minor for i in chosen)
-    return Energy(Decimal(total) / km, Decimal(millilitres) / (10 * km),
+    return Energy(Fraction(total, km), Decimal(millilitres) / (10 * km),
                   Decimal(10 * total) / millilitres, source)
 
 
 def electric_energy(use: Decimal, price: Decimal) -> Energy:
-    return Energy(use * price, use, price, None)
+    return Energy(Fraction(use * price), use, price, None)
 
 
-def to_cents(value: Decimal) -> int:
-    return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+def to_cents(value: Fraction) -> int:
+    """Half a cent rounds up."""
+    return floor(value + Fraction(1, 2))
 
 
-def day_price(shared_km: Decimal, energy: Decimal, wear: Decimal) -> int:
+def day_price(shared_km: Decimal, energy: Fraction, wear: Decimal) -> int:
     """A round trip is twice the shared leg and the passenger pays half of it,
     so the one-way distance is the multiplier."""
-    return to_cents(shared_km * (energy + wear))
+    return to_cents(Fraction(shared_km) * (Fraction(energy) + Fraction(wear)))
