@@ -171,6 +171,7 @@ nav:
           - "58 - Stuck PIR Sensor: Hallway Lights On for Hours": proxmox/58_Stuck_PIR_Sensor_Hallway_Lights_Watchdog.md
           - 59 - Growing-Up Videos From Immich: proxmox/59_Growing_Up_Videos_From_Immich.md
           - "60 - Jellyfin: Quiet Dialogue on TV Speakers": proxmox/60_Jellyfin_Quiet_Dialogue_Stereo_Downmix.md
+          - "61 - December Fleet Update: VPS and Host Reboot": proxmox/61_December_Fleet_Update_VPS_And_Host_Reboot.md
       - Deprecated:
           - Recommendarr: proxmox/deprecated/Recommendarr_Setup_Troubleshooting_Guide.md
           - Scanopy: proxmox/deprecated/Scanopy.md

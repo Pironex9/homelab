@@ -43,7 +43,7 @@ deployed by Komodo, like every other stack in the homelab.
 | karakeep | `release` | Floating tag, Komodo auto-updates |
 | meilisearch | v1.41.0 | **Pinned on purpose** - see Lessons Learned |
 | karakeep-chrome | `release` | Tagged by Chromium version when pinned, **not** by Karakeep version |
-| docker | 29.7.2 | Installed 2026-08-13 |
+| docker | 29.10.2 | Installed 2026-08-13, updated 2026-12-30 |
 
 ## Configuration
 

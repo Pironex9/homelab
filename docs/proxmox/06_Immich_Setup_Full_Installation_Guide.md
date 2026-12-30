@@ -418,6 +418,7 @@ services:
 
   database:
     container_name: immich_postgres
+    user: "999:999"
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     deploy:
       resources:
@@ -1059,6 +1060,8 @@ cd /srv/docker-compose/immich
 docker compose down
 docker compose up -d
 ```
+
+If the log says `find: '/var/lib/postgresql/data': Permission denied` instead, the ownership is right but the container starts as root, which cannot enter a 0700 directory on MergerFS from an unprivileged LXC. Add `user: "999:999"` to the `database` service. See [61 - December Fleet Update](./61_December_Fleet_Update_VPS_And_Host_Reboot.md).
 
 ---
 

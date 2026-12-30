@@ -29,7 +29,7 @@
 
 ## Caddy
 
-**Version:** v2.11.4 (installed via community-scripts Alpine LXC; 2.11.2 -> 2.11.4 with the 3.24 release upgrade on 2026-08-30)
+**Version:** v2.11.9 (installed via community-scripts Alpine LXC; 2.11.2 -> 2.11.4 with the 3.24 release upgrade on 2026-08-30, 2.11.9 on 2026-12-30)
 **Config:** `/etc/caddy/Caddyfile`
 **Certs:** `/etc/caddy/certs/`
 

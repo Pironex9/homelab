@@ -84,7 +84,7 @@ umount /run/rootview
 
 The flag sits on the directory in the root filesystem. Mounting a disk over it is unaffected, so the mounted disk stays writable as normal.
 
-Not tested: whether mergerfs picks up a branch that gets mounted after mergerfs started, without remounting mergerfs. Testing it would mean unmounting a live disk.
+**Tested by accident on 2026-12-30.** disk3 was missing again after a planned reboot. The host booted normally without it, and mergerfs picked the branch up without a remount once the disk was replugged and mounted. See [61 - December Fleet Update](./61_December_Fleet_Update_VPS_And_Host_Reboot.md).
 
 ## SnapRAID while a disk is missing
 

@@ -15,6 +15,9 @@ and then postponed, and twelve days later it had grown rather than shrunk:
 | Security packages, pve host | not counted separately | **35** |
 | Alpine LXCs | 3.23, three of them | 3.24 available, two still on 3.23 |
 
+The next full run, which added the VPS, the Docker engines and a host reboot, is
+[61 - December Fleet Update](./61_December_Fleet_Update_VPS_And_Host_Reboot.md).
+
 This is what was actually run, in order, with the measurements that decided each step and
 the two things that broke.
 

@@ -353,6 +353,27 @@ Ready to accept connections from clients!
 
 ### Create Systemd Service
 
+Newt runs as its own user and reads the credentials from a root-only file. With `--secret` on the command line, every local user can read it in the process list and in the unit file.
+
+**User, directories and credentials:**
+```bash
+useradd --system --home-dir /var/lib/newt --no-create-home --shell /usr/sbin/nologin newt
+install -d -m 700 -o root -g root /etc/newt
+install -d -m 700 -o newt -g newt /var/lib/newt /var/lib/newt/bin
+install -m 755 -o newt -g newt /usr/local/bin/newt /var/lib/newt/bin/newt
+
+install -m 600 /dev/null /etc/newt/newt.env
+nano /etc/newt/newt.env
+```
+
+```bash
+NEWT_ID=YOUR_PANGOLIN_SITE_ID
+NEWT_SECRET=YOUR_PANGOLIN_SITE_SECRET
+PANGOLIN_ENDPOINT=https://pangolin.your-domain.com
+```
+
+The binary lives in Newt's own directory so that its self-update still works without root.
+
 **Service File:**
 ```bash
 nano /etc/systemd/system/newt.service
@@ -363,13 +384,28 @@ nano /etc/systemd/system/newt.service
 [Unit]
 Description=Newt Client - Pangolin Tunnel
 After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=root
-ExecStart=/usr/local/bin/newt --id YOUR_PANGOLIN_SITE_ID --secret YOUR_PANGOLIN_SITE_SECRET --endpoint https://pangolin.your-domain.com
+User=newt
+Group=newt
+EnvironmentFile=/etc/newt/newt.env
+Environment=CONFIG_FILE=/var/lib/newt/config.json
+# the SSH auth daemon needs root, leave this out only if you use Pangolin SSH
+Environment=DISABLE_SSH=true
+ExecStart=/var/lib/newt/bin/newt
 Restart=always
 RestartSec=10
+StateDirectory=newt
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
 
 [Install]
 WantedBy=multi-user.target
@@ -998,8 +1034,8 @@ TOTAL: €50.88/year (~17,000 HUF/year)
 
 2. **Verify Site Credentials:**
    ```bash
-   # Check Site ID and Secret match Pangolin dashboard
-   cat /etc/systemd/system/newt.service
+   # Check Site ID and Secret match Pangolin dashboard (prints the secret)
+   cat /etc/newt/newt.env
    ```
 
 3. **Test Manual Connection:**
@@ -1160,9 +1196,10 @@ UFW Rules: /etc/ufw/
 
 ### Important Paths (Home Lab)
 ```
-Newt Binary: /usr/local/bin/newt
+Newt Binary: /var/lib/newt/bin/newt
 Newt Service: /etc/systemd/system/newt.service
-Newt Config: /root/.config/newt-client/config.json
+Newt Credentials: /etc/newt/newt.env
+Newt Config: /var/lib/newt/config.json
 ```
 
 ### Key Credentials

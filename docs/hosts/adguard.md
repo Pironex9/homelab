@@ -34,7 +34,7 @@
 
 ## AdGuard Home
 
-**Version:** v0.107.72
+**Version:** v1.0.3 (2026-12-30, same configuration schema as 0.107)
 **Install path:** `/opt/AdGuardHome/`
 **Config file:** `/opt/AdGuardHome/AdGuardHome.yaml`
 **Local domain:** `lan`

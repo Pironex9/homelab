@@ -12,7 +12,7 @@
 | Kernel       | 6.12.67-haos                        |
 | Purpose      | Home automation platform            |
 | Web UI       | http://192.168.0.202:8123           |
-| HA Version   | 2026.8.1                            |
+| HA Version   | 2026.12.3                           |
 
 > **Note:** HAOS is a full KVM VM, not an LXC container. It is listed here for consistency. The SSH shell runs inside the Advanced SSH & Web Terminal add-on sandbox (Alpine Linux), not on the host HAOS system directly.
 

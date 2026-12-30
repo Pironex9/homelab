@@ -290,6 +290,30 @@ Test thoroughly before enabling
 Recommendation: Enable after confirming stable HTTPS setup
 ```
 
+**Set in Traefik since 2026-12-30, not in Cloudflare.** One middleware on the `websecure` entrypoint covers every public host, including the resources Pangolin generates. The max age is one day to start with, without subdomains or preload, so a mistake expires by itself.
+
+`config/traefik/dynamic_config.yml`:
+
+```yaml
+http:
+  middlewares:
+    hsts:
+      headers:
+        stsSeconds: 86400
+```
+
+`config/traefik/traefik_config.yml`:
+
+```yaml
+entryPoints:
+  websecure:
+    http:
+      middlewares:
+        - hsts@file
+```
+
+Restart Traefik, then check with `curl -sI https://your-domain.com | grep -i strict`.
+
 ---
 
 ### 2.7 Rate Limiting
@@ -1318,7 +1342,8 @@ Files to backup:
 - /etc/ssh/sshd_config (SSH config)
 - /etc/fail2ban/jail.local (Fail2ban rules)
 - /etc/docker/daemon.json (Docker security)
-- /etc/systemd/system/newt.service (Newt service)
+- /etc/systemd/system/newt.service (Newt service, on the Proxmox host)
+- /etc/newt/newt.env (Newt credentials, on the Proxmox host)
 - UFW rules: ufw status > ufw-backup.txt
 
 Backup command:
@@ -1657,14 +1682,14 @@ Documentation:
 
 | Area | Score | Notes |
 |---|---|---|
-| Layer 1 - Cloudflare Edge | 90/100 | HSTS not enabled |
+| Layer 1 - Cloudflare Edge | 90/100 | HSTS is set in Traefik instead |
 | Layer 2 - VPS Security | 100/100 | SSH keys, UFW, Fail2ban |
 | Layer 3 - Pangolin | 95/100 | 2FA + GeoIP |
 | Layer 4 - WireGuard Tunnel | 100/100 | |
 | Layer 5 - Backend | 100/100 | LAN-only access |
 | Authentication | 100/100 | 2FA on Pangolin + Hetzner |
 | Access Control | 100/100 | GeoIP + resource rules |
-| Encryption | 93/100 | HSTS not yet enabled |
+| Encryption | 93/100 | HSTS on since 2026-12-30, one-day max age |
 | Monitoring | 82/100 | No security event monitoring (Wazuh/Falco) |
 | Backup & Recovery | 85/100 | Automated backups not configured |
 | Documentation | 100/100 | |
@@ -1672,7 +1697,7 @@ Documentation:
 
 **Free improvements available:**
 
-- Enable HSTS in Cloudflare (eliminates SSL-stripping risk on first visit)
+- Raise the HSTS max age from one day to six months once it has run without trouble
 - Security event monitoring - Wazuh or osquery (open source)
 - Automated VPS config backup
 

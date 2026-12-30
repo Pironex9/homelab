@@ -15,9 +15,9 @@
 
 | Package | Version | Notes |
 |---------|---------|-------|
-| Node.js | 22.22.0 | Installed via NodeSource repository |
-| npm | 11.8.0 | |
-| n8n | 2.4.8 | Installed globally via npm |
+| Node.js | 24.24.0 | Installed via NodeSource repository |
+| npm | 11.21.3 | |
+| n8n | 2.50.22 | Installed globally via npm, updated 2026-12-30 |
 
 ## Running Services
 
