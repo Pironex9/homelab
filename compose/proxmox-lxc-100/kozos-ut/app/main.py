@@ -15,7 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import backup, clock, config, migrate, money
 from app.db import Database
-from app.routers import api, auth, home, settings as settings_router
+from app.routers import api, auth, home, refuels, settings as settings_router
 from app.strings import hu
 
 BASE_DIR = Path(__file__).parent
@@ -32,7 +32,8 @@ async def lifespan(app: FastAPI):
     app.state.templates = Jinja2Templates(directory=BASE_DIR / "templates")
     # Integer cents in, "3,36 €" out. Never divide in a template.
     app.state.templates.env.filters.update(
-        eur=money.fmt_eur, plus=money.fmt_plus, num=hu.number,
+        eur=money.fmt_eur, plus=money.fmt_plus, km=money.fmt_km, num=hu.number,
+        num1=hu.number1, litres=hu.litres,
         month=hu.month_label, month_name=hu.month_name, month_from=hu.month_from,
         day=hu.day_label, time=clock.local_time)
     task = asyncio.create_task(
@@ -93,6 +94,7 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(home.router)
 app.include_router(settings_router.router)
+app.include_router(refuels.router)
 app.include_router(api.router)
 
 

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Tankolás javítása · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/refuels" aria-label="Vissza">{{ icon("left") }}</a>
+  <h1>Tankolás javítása</h1>
+</header>
+<main>
+  <form class="form" method="post" action="/refuels/{{ refuel.id }}">
+    {% include "partials/refuel_fields.html" %}
+  </form>
+  <form class="form" method="post" action="/refuels/{{ refuel.id }}/delete" data-confirm="Törlöd ezt a tankolást?">
+    <button class="btn btn--danger" type="submit">Tankolás törlése</button>
+  </form>
+</main>
+{% endblock %}

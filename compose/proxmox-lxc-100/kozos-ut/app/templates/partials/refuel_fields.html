@@ -1,0 +1,40 @@
+{# The fields of a new and of an existing fill-up. "readings" feeds the preview
+   in app.js; the server decides. #}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if question %}
+<div class="ask" role="alert">
+  <p>Ez <b class="num">{{ question.use_per_100 | num1 }} l/100 km</b> a szokásos {{ question.reference | num1 }} helyett. Kimaradt egy tankolás, vagy elírtál egy számot?</p>
+  <input type="hidden" name="asked" value="{{ f.numbers }}">
+  <div class="ask__row">
+    <button class="btn btn--quiet" name="confirm" value="skip">Kimaradt egy tankolás</button>
+    <button class="btn btn--quiet" name="confirm" value="yes">Mentés így</button>
+  </div>
+  <p class="hint">Ha elírtad, javítsd lejjebb, és mentsd újra.</p>
+</div>
+{% endif %}
+<label for="date">Dátum</label>
+<input id="date" name="date" type="date" max="{{ today }}" required value="{{ f.date }}">
+<div class="pair">
+  <div>
+    <label for="litres">Liter</label>
+    <input id="litres" name="litres" inputmode="decimal" autocomplete="off" placeholder="41,4" required value="{{ f.litres or '' }}">
+  </div>
+  <div>
+    <label for="total">Fizetve, €</label>
+    <input id="total" name="total" inputmode="decimal" autocomplete="off" placeholder="71,99" required value="{{ f.total or '' }}">
+  </div>
+</div>
+{% set short = readings and not refuel %}
+<label for="odometer">Km-óra{% if short %}, az utolsó három számjegy{% endif %}</label>
+<input id="odometer" name="odometer" inputmode="numeric" autocomplete="off" required
+       placeholder="{{ '985' if short else '85985' }}" value="{{ f.odometer or '' }}"
+       {% if short %}data-readings="{{ readings | tojson | forceescape }}"{% endif %} aria-describedby="odo-hint">
+<p class="hint" id="odo-hint"><output for="odometer date"></output>Csak a fogyasztáshoz kell, a kolléga nem ezek után a km-ek után fizet.</p>
+<fieldset class="seg">
+  <legend>Tele lett a tank?</legend>
+  <div><label><input type="radio" name="tank" value="full"{% if f.tank != "part" %} checked{% endif %}><span>Tele tank</span></label>
+  <label><input type="radio" name="tank" value="part"{% if f.tank == "part" %} checked{% endif %}><span>Nem tele</span></label></div>
+</fieldset>
+<label class="check"><input type="checkbox" name="skip" value="1"{% if f.skip %} checked{% endif %}>
+  <span>Ne számítson bele<small>Nyaralás, vagy elveszett egy blokk. Az ár ilyenkor a korábbi mérésből jön.</small></span></label>
+<button class="btn" type="submit">Mentés</button>

@@ -34,6 +34,14 @@ def test_future_day_is_refused(s):
         days.set_day(s, user(s, "petrol"), "2027-01-21", "petrol", TODAY)
 
 
+@pytest.mark.parametrize("date", ["20270118", "2027-W03-1", "2027-1-18", "2027-02-30", "", "tegnap"])
+def test_only_a_plain_iso_date_is_a_date(s, date):
+    """fromisoformat also reads 20270118, which would sort and group wrong."""
+    with pytest.raises(ValueError):
+        days.set_day(s, user(s, "petrol"), date, "petrol", TODAY)
+    assert s.query(Day).count() == 0
+
+
 def _item(s, form_id="f1", date="2027-01-18", **kw):
     args = dict(amount_minor=200, owed_by=user(s, "electric").id, note="parkolás")
     args.update(kw)

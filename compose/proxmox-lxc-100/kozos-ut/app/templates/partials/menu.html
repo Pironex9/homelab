@@ -1,4 +1,5 @@
 <nav id="menu" class="menu" popover aria-label="Menü">
+  {% if me.car == "petrol" %}<a href="/refuels">Tankolások</a>{% endif %}
   <a href="/settings">Beállítások</a>
   <hr>
   <form method="post" action="/logout"><button type="submit">Kilépés</button></form>

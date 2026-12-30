@@ -52,6 +52,10 @@ def fmt_plus(minor: int) -> str:
     return ("+" if minor > 0 else "−") + fmt_eur(abs(minor))
 
 
+def fmt_km(km: int) -> str:
+    return f"{km:,}".replace(",", " ")
+
+
 # Litres, km, cent/km, EUR/l: one plain number, never a thousands separator,
 # so a dot is always the decimal mark here ("0.395" is not 395).
 _DECIMAL = re.compile(r"[0-9]{1,6}(?:[.,][0-9]{1,3})?")

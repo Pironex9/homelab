@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Tankolások · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/" aria-label="Vissza">{{ icon("left") }}</a>
+  <h1>Tankolások</h1>
+</header>
+<main>
+  <form class="form" method="post" action="/refuels">
+    <input type="hidden" name="form_id" value="{{ f.form_id }}">
+    {% include "partials/refuel_fields.html" %}
+  </form>
+  {% if listed %}
+  <h2 class="list-title">Eddigi tankolások</h2>
+  <ul class="fills">
+    {% for r, interval in listed %}
+    <li><a href="/refuels/{{ r.id }}">
+      <span>{{ r.date | day }}<small>
+        {%- if interval %}{{ interval.km | km }} km, {{ interval.use_per_100 | num1 }} l/100 km{% if interval.skipped %}, nem számít bele{% endif %}
+        {%- elif r.is_full %}innen indul a mérés
+        {%- else %}nem tele{% if r.skip %}, nem számít bele{% endif %}{% endif -%}
+      </small></span>
+      <span class="num">{{ r.total_minor | eur }}<small>{{ r.millilitres | litres }} l</small></span>
+      {{ icon("right") }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint list-title">Az első teli tanktól indul a mérés, a másodiktól már a tényleges fogyasztás számít.</p>
+  {% endif %}
+</main>
+{% endblock %}

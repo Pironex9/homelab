@@ -20,10 +20,16 @@ class FutureDate(Exception):
     pass
 
 
-def _open_date(s: Session, date: str, today: str) -> None:
-    Date.fromisoformat(date)   # ValueError on 2027-02-30
+def check_date(date: str, today: str) -> None:
+    # fromisoformat also reads "20270118"; dates are compared as text here.
+    if Date.fromisoformat(date).isoformat() != date:
+        raise ValueError(date)
     if date > today:
         raise FutureDate(date)
+
+
+def _open_date(s: Session, date: str, today: str) -> None:
+    check_date(date, today)
     if s.get(Settlement, date[:7]):
         raise PaidMonth(date[:7])
 
