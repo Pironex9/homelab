@@ -83,7 +83,8 @@ amount, and nothing edited later changes it.
 **Rates have a start month.** Shared km, wear and the electric car's two numbers
 are saved with "from next month" (default) or "from this month" (to fix a typo).
 Earlier months keep the old rate, so raising the wear in February never
-rewrites an unpaid January.
+rewrites an unpaid January. A mistake found after the month ended can be
+corrected for that one unpaid month only.
 
 ## 4. Screens
 
@@ -141,17 +142,18 @@ car numbers.
 ## 5. Paying
 
 Settled once a month (owner). Once a month has ended, the person who is owed taps
-"Kifizetve". The app first lists that month's unrecorded weekdays and asks whether
-they are really empty; no holiday calendar, a holiday is just one of them. Then it
-freezes the month: amount and both day prices are stored, its days and items become
-read-only. Undo deletes the frozen record and the month is live again. Money
-moves outside the app, cash or transfer; no payment QR.
+"Kifizetve". The app first lists that month's unrecorded weekdays, from the
+configured start date (2027-01-15) on, and asks whether they are really empty; no
+holiday calendar, a holiday is just one of them. Then it freezes the month: the
+amount, both day prices and the whole price breakdown are stored, and its days and
+items become read-only. Undo deletes the frozen record and the month is live again.
+Money moves outside the app, cash or transfer; no payment QR.
 
 ## 6. Reminder
 
-`GET /api/today` answers `{"date", "recorded"}`, with the bearer token from
+`GET /api/today` answers `{"date", "remind"}`, with the bearer token from
 section 7 and reachable on the LAN only. A Home Assistant automation calls it on
-weekdays at 18:00 and, if `recorded` is false, notifies the owner's phone; a tap
+weekdays at 18:00 and, if `remind` is true, notifies the owner's phone; a tap
 opens the today card. No push code in the app. If the call fails, it notifies
 anyway: a needless reminder is cheaper than a silent gap.
 
@@ -195,7 +197,7 @@ offline queue, extraction.
 - `day(date PK, car petrol|electric|none, updated_by, updated_at)`
 - `extra(id, form_id, date, amount_minor, owed_by, note, created_by, deleted_at)`
 - `refuel(id, form_id, date, odometer, millilitres, total_minor, is_full, skip, deleted_at)`
-- `settlement(month PK, balance_minor, day counts and prices, extras_minor, paid_by, paid_at)`
+- `settlement(month PK, balance_minor, day counts and prices, extras_minor, prices_json, paid_by, paid_at)`
 - phase 2 adds `refuel_draft(external_id UNIQUE, ...)` for what Haztartas sends
 
 Money is integer cents. EUR/km is computed, never stored rounded.

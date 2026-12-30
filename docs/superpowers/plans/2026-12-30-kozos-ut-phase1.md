@@ -10,12 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-30-kozos-ut-design.md`
 
-**Deadline:** live by 2027-01-15 (Friday). Late is survivable: missed days are filled in from the month view.
+**Deadline:** live by 2027-01-15 (Friday). Late is survivable: missed days are filled in from the month view. If time runs short, deploy after Task 6; paying (Task 7) is first needed on 2027-02-01.
 
 ## Global Constraints
 
 - Directory `compose/proxmox-lxc-100/kozos-ut/`, service, container and data directory `kozos-ut`, **host port 3012**.
-- Env prefix `KOZOS_UT_`: `DATA` (default `/data`), `SECRET_KEY` (required, non-empty), `API_TOKEN` (required, non-empty), `HTTPS_ONLY` (default `1`).
+- Env prefix `KOZOS_UT_`: `DATA` (default `/data`), `SECRET_KEY` (required, non-empty), `API_TOKEN` (required, non-empty), `HTTPS_ONLY` (default `1`), `START_DATE` (default `2027-01-15`, the first shared day; an unrecorded weekday before it is never reported).
 - **Two users, one car each.** `user.car` is `petrol` or `electric`, unique. "The petrol user" is the spec's owner. There is no separate car or role.
 - **Money is integer cents** (`_minor`), volume integer millilitres, distance integer km. Rates are `Decimal`, stored as TEXT, in natural units: km, cent/km, l/100 km, EUR/l, kWh/100 km, EUR/kWh. No floats.
 - l/100 km x EUR/l is numerically cent/km. Energy cost is always carried as an unrounded `Decimal` cent/km; the only rounding is the day price, half up.
@@ -30,8 +30,8 @@
 
 1. **A phone left open overnight.** The today card still shows Thursday, the tap on Friday morning would overwrite Thursday. Expected: nothing is written, the page reloads with today's date. Task 4 `test_stale_today_card_writes_nothing`.
 2. **Two taps, or both people tapping the same car.** Expected: the day is recorded, not cleared by the second tap. Task 3 `test_same_choice_twice_keeps_the_day`.
-3. **The balance changes between looking and paying** (the other person adds a day meanwhile). Expected: the month is not closed at an amount nobody saw. Task 5 `test_settle_refuses_a_changed_amount`.
-4. **A refuel form sent twice.** The same three digits a second time would mean +1000 km. Expected: one fill-up. Task 6 `test_same_form_twice_is_one_refuel`.
+3. **The balance changes between looking and paying** (the other person adds a day meanwhile). Expected: the month is not closed at an amount nobody saw. Task 7 `test_settle_refuses_a_changed_amount`.
+4. **A refuel form sent twice.** The same three digits a second time would mean +1000 km. Expected: one fill-up. Task 5 `test_same_form_twice_is_one_refuel`.
 5. **A missing setting on day one.** Expected: days can still be recorded, the page says what to fill in, and no amount is shown. Task 4 `test_home_without_shared_km_asks_for_setup`.
 
 ## File Structure
@@ -65,7 +65,7 @@ compose/proxmox-lxc-100/kozos-ut/
 - Test: `tests/test_config.py test_migrate.py test_backup.py test_clock.py test_money.py test_security.py test_auth_routes.py test_cli.py` (copied from Haztartas and trimmed)
 
 **Interfaces:**
-- Produces: `config.load() -> Settings` (`data_dir, secret_key, api_token, https_only, db_path, backup_dir`); `Database(db_path).session()`; `clock.today()`, `clock.now_utc()`; `security.require_user`, `security.require_petrol` (403 otherwise); `money.parse_amount(text) -> int`, `money.fmt_eur(minor) -> str` ("3,36 €"), `money.parse_decimal(text, *, allow_zero=False) -> Decimal`; ORM classes `User, Rate, Day, Extra, Refuel, Settlement`; fixtures `client, users, petrol, electric` (two logged-in clients, users "Anna" petrol, "Bela" electric).
+- Produces: `config.load() -> Settings` (`data_dir, secret_key, api_token, https_only, start_date, db_path, backup_dir`); `Database(db_path).session()`; `clock.today()`, `clock.now_utc()`; `security.require_user`, `security.require_petrol` (403 otherwise); `money.parse_amount(text) -> int`, `money.fmt_eur(minor) -> str` ("3,36 €"), `money.parse_decimal(text, *, allow_zero=False) -> Decimal`; ORM classes `User, Rate, Day, Extra, Refuel, Settlement`; fixtures `client, users, petrol, electric` (two logged-in clients, users "Anna" petrol, "Bela" electric).
 
 - [ ] **Step 1: Copy** the listed files from `compose/proxmox-lxc-100/haztartas/` and rename the prefix, user and container. Leave out `fold`, `media_dir`, `require_adult`, `require_user_json`, `scheduled_day`, `fmt_eur_short`, HUF and all fx, capture and recurring code. Keep every load-bearing comment (`pull_policy: build`, the uid 1000 bind mount, `BEGIN IMMEDIATE`, `origin_guard`, the login timing branches). Add `KOZOS_UT_API_TOKEN` with the same `:?` guard in compose and `_required` in `config.py`.
 
@@ -102,6 +102,7 @@ CREATE TABLE settlement (
   petrol_days INTEGER NOT NULL, petrol_day_minor INTEGER NOT NULL,
   electric_days INTEGER NOT NULL, electric_day_minor INTEGER NOT NULL,
   extras_minor INTEGER NOT NULL,
+  prices_json TEXT NOT NULL,          -- everything the breakdown page shows, as of paying
   paid_by INTEGER NOT NULL REFERENCES user(id), paid_at TEXT NOT NULL);
 ```
 
@@ -155,7 +156,8 @@ class NotAllowed(Exception)
 class Missing(Exception)                                      # carries the missing keys
 def get(s, month: str) -> dict[str, Decimal]                  # raises Missing
 def missing(s) -> list[str]                                   # keys with no row at all
-def set_rate(s, user: User, key: str, value: Decimal, from_month: str) -> None
+def set_rate(s, user: User, key: str, value: Decimal, month: str, only: bool = False) -> None
+    # only=True corrects that one month: the next month keeps the value it had
 ```
 
 - [ ] **Step 1: Write the failing tests.** Fixture fills, all full: 2026-11-30 at 84000 km; 2026-12-14 at 84655, 40.60 l, 70.93 EUR; 2026-12-27 at 85323, 41.40 l, 71.99 EUR.
@@ -176,13 +178,15 @@ def test_electric():                                  # 19.4 kWh, 0.39, 20 km, w
 def test_day_price_rounds_half_up():                  # day_price(D(1), D("0.5"), D(0)) == 1
 def test_first_value_applies_to_every_month():        # set with from_month "2027-01", read for "2026-12"
 def test_rate_from_february_leaves_january_alone():
+def test_correcting_only_january_leaves_february_alone():   # wear 6; only January -> 8: Jan 8, Feb 6
+def test_correcting_a_month_keeps_a_later_row():            # a February row already set stays as it is
 def test_who_may_set_what():
     # petrol user: shared_km, wear, petrol_*, and electric_* only while it has no row
     # electric user: electric_* only; anything else raises NotAllowed
 ```
 
 - [ ] **Step 2: Run.** Expected: FAIL, module not found.
-- [ ] **Step 3: Implement.** Intervals follow the odometer order. The first full fill only opens the chain; its own litres and skip flag count for nothing. `petrol_energy` sums cost and km over the chosen month's unskipped intervals, it does not average averages. The first row of a key is stored with `from_month` `"0000-00"`, whatever month was asked for.
+- [ ] **Step 3: Implement.** Intervals follow the odometer order. The first full fill only opens the chain; its own litres and skip flag count for nothing. `petrol_energy` sums cost and km over the chosen month's unskipped intervals, it does not average averages. The first row of a key is stored with `from_month` `"0000-00"`, whatever month was asked for. With `only=True`, a row for the following month holding the old effective value is written first, unless one exists.
 - [ ] **Step 4: Run.** Expected: PASS. **Commit** `feat(kozos-ut): price from refuels`.
 
 ---
@@ -241,7 +245,7 @@ def test_same_item_form_twice_is_one_item():
 
 **Interfaces:**
 - Consumes: `days.set_day`, `months.*`, `rates.*`.
-- Produces: `GET /`; `POST /today` (`date`, `car` in petrol, electric, none, clear); `GET` and `POST /settings` (one key per form: `key`, `value`, `from` in next, this); `GET /api/today`; `base.html` blocks `title`, `body`; Jinja filter `eur`; macro `choice_card(date, day, me, other, prices, action)` in `templates/partials/choice.html`, reused by Task 5.
+- Produces: `GET /`; `POST /today` (`date`, `car` in petrol, electric, none, clear); `GET` and `POST /settings` (one key per form: `key`, `value`, `from` in next, this, or `only:YYYY-MM` for an ended unpaid month); `GET /api/today`; `base.html` blocks `title`, `body`; Jinja filter `eur`; macro `choice_card(date, day, me, other, prices, action)` in `templates/partials/choice.html`, reused by Task 6.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -259,14 +263,16 @@ def test_home_without_shared_km_asks_for_setup(petrol, electric):
     # and POST /today still records
 def test_paid_older_month_line(petrol):                   # an ended unpaid month has its own line
 def test_settings_from_this_or_next_month(petrol):
+def test_settings_offers_ended_unpaid_months_only(petrol):   # a paid month posted by hand -> 409
 def test_electric_cannot_set_wear(electric):              # 403
 def test_api_today_needs_the_token(client):               # 401 with none and with a wrong one
-def test_api_today_recorded(petrol, client):
-    # false before; true after any choice, "none" included; false after clear
+def test_api_today_remind(petrol, client):
+    # true before recording; false after any choice, "none" included; true after clear;
+    # false on a date before START_DATE
 ```
 
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement the routes.** `/api/today` returns `{"date": "2027-01-15", "recorded": false}`; the bearer token is compared with `hmac.compare_digest`. `app.js` reloads the home page when it becomes visible again (`visibilitychange`), so a phone in a pocket shows neither yesterday nor the other person's missing tap.
+- [ ] **Step 3: Implement the routes.** `/api/today` returns `{"date": "2027-01-15", "remind": true}`; the bearer token is compared with `hmac.compare_digest`. `app.js` reloads the home page when it becomes visible again (`visibilitychange`), so a phone in a pocket shows neither yesterday nor the other person's missing tap.
 - [ ] **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Screens.** Copy `tokens.css` and only the parts of `app.css` in use. Layout from spec section 4; petrol user moss `#2e6b4f`, electric user slate `#3c5a9a`. Own car first for both users. Before recording, none of the three buttons may look chosen; after it, the chosen one is ink with a check mark and a line "Rögzítve: Anna, 7:42". Three most recent recorded days under the card. Manifest with `name`, `start_url`, `display: standalone`, 192 and 512 px icons. Use `impeccable`, then `scripts/shot.mjs` at 390 px for: not recorded, recorded, setup missing, an unpaid older month, the electric user's view. Look at every image.
 - [ ] **Step 6: Commit** `feat(kozos-ut): today card, settings, reminder endpoint`.
@@ -274,48 +280,7 @@ def test_api_today_recorded(petrol, client):
 
 ---
 
-### Task 5: Month, breakdown, other items, paying
-
-**Files:** Create `app/routers/month.py`, `templates/month.html day.html price.html extra.html settle.html`; Modify `app/services/months.py`; Test `tests/test_settle.py test_month_routes.py`
-
-**Interfaces:**
-- Consumes: `MonthState`, `choice_card`, `days.*`.
-- Produces:
-
-```python
-class NotCreditor(Exception); class NotEnded(Exception); class AmountChanged(Exception)
-def unrecorded_weekdays(s, month: str) -> list[str]
-def settle(s, user, month: str, expected_minor: int, today: str) -> Settlement
-def unsettle(s, user, month: str) -> None
-```
-Routes: `GET /month/{ym}`; `GET` and `POST /day/{date}`; `GET /price/{ym}`; `GET` and `POST /extras`, `POST /extras/{id}/delete`; `GET` and `POST /month/{ym}/settle`; `POST /month/{ym}/unsettle`.
-
-- [ ] **Step 1: Write the failing tests.**
-
-```python
-def test_only_the_person_owed_can_settle():        # the debtor -> NotCreditor; at zero either may
-def test_settle_refuses_a_changed_amount():        # expected 466, a day added -> AmountChanged, still open
-def test_running_month_cannot_be_settled():
-def test_a_paid_month_never_moves():               # then edit a refuel, the wear, the distance -> same figures
-def test_unsettle_makes_it_live_again():           # only by the one who settled
-def test_unrecorded_weekdays_start_at_the_first_recorded_day():
-    # first day ever 2027-01-15; 18, 19 recorded -> 20, 21, 22, 25 .. 29 listed, 1 to 14 not
-def test_settle_page_lists_the_empty_weekdays(petrol):
-def test_forgotten_day_is_filled_in_from_the_month(electric):
-def test_breakdown_hides_fill_ups_from_electric(petrol, electric):
-    # both see l/100 km and EUR/l; no odometer reading, fill date or total km in either page
-def test_bad_month_or_date_is_404(petrol):         # /month/2027-13, /day/2027-02-30
-```
-
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** The settle page shows the amount, the empty weekdays ("3 munkanap üres: 20., 21., 22. Így jó?") and one "Kifizetve" button carrying `expected_minor`; `AmountChanged` shows the page again with the new amount and a sentence saying it changed. Breakdown for each car: shared km, energy, wear, total, half; under the petrol one the source, "a decemberi tankolásokból" or "kezdőérték".
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Screenshot loop** at 390 px: month with all three day kinds and an unrecorded one, day page, breakdown, settle page, paid month. Weekend columns appear only if a weekend day is recorded.
-- [ ] **Step 6: Commit** `feat(kozos-ut): month view, breakdown and paying`.
-
----
-
-### Task 6: Refuels
+### Task 5: Refuels
 
 **Files:** Create `app/services/refuels.py`, `app/routers/refuels.py`, `templates/refuels.html refuel_form.html`; Test `tests/test_refuels.py test_refuel_routes.py`
 
@@ -359,7 +324,70 @@ def test_electric_gets_403_on_every_refuel_route(electric):
 
 ---
 
-### Task 7: Review, deploy, reminder, docs
+### Task 6: Month, breakdown, other items
+
+**Files:** Create `app/routers/month.py`, `templates/month.html day.html price.html extra.html`; Modify `app/services/months.py`; Test `tests/test_month_routes.py`
+
+**Interfaces:**
+- Consumes: `MonthState`, `choice_card`, `days.*`, `pricing.Energy`.
+- Produces: `months.breakdown(s, month) -> dict` with keys `petrol` and `electric`, each `{shared_km, use_per_100, unit_price, energy_minor, wear, wear_minor, total_minor, half_minor, measured_month}`, plain strings and integers only, so Task 7 can store it as JSON. Routes: `GET /month/{ym}`; `GET` and `POST /day/{date}`; `GET /price/{ym}`; `GET` and `POST /extras`, `POST /extras/{id}/delete`.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```python
+def test_forgotten_day_is_filled_in_from_the_month(electric):
+def test_breakdown_half_equals_the_day_price():    # both cars, DEC fills: 336 and 271
+def test_breakdown_hides_fill_ups_from_electric(petrol, electric):
+    # both see l/100 km and EUR/l; no odometer reading, fill date or total km in either page
+def test_bad_month_or_date_is_404(petrol):         # /month/2027-13, /day/2027-02-30
+```
+
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.** Breakdown for each car: shared km, energy, wear, total, half; under the petrol one the source, "a decemberi tankolásokból" or "kezdőérték".
+- [ ] **Step 4: Run.** Expected: PASS.
+- [ ] **Step 5: Screenshot loop** at 390 px: month with all three day kinds and an unrecorded one, day page, breakdown, item form. Weekend columns appear only if a weekend day is recorded.
+- [ ] **Step 6: Commit** `feat(kozos-ut): month view, breakdown, other items`.
+
+---
+
+### Task 7: Paying
+
+**Files:** Modify `app/services/months.py`, `app/routers/month.py`, `templates/month.html price.html`; Create `templates/settle.html`; Test `tests/test_settle.py`
+
+**Interfaces:**
+- Consumes: `months.state`, `months.breakdown`, `Settings.start_date`.
+- Produces:
+
+```python
+class NotCreditor(Exception); class NotEnded(Exception); class AmountChanged(Exception)
+def unrecorded_weekdays(s, month: str, start_date: str) -> list[str]
+def settle(s, user, month: str, expected_minor: int, today: str) -> Settlement
+def unsettle(s, user, month: str) -> None
+```
+Routes: `GET` and `POST /month/{ym}/settle`; `POST /month/{ym}/unsettle`.
+
+- [ ] **Step 1: Write the failing tests.**
+
+```python
+def test_only_the_person_owed_can_settle():        # the debtor -> NotCreditor; at zero either may
+def test_settle_refuses_a_changed_amount():        # expected 466, a day added -> AmountChanged, still open
+def test_running_month_cannot_be_settled():
+def test_a_paid_month_never_moves():               # then edit a refuel, the wear, the distance -> same figures
+def test_paid_breakdown_still_adds_up_to_the_paid_price():   # same edits, /price/2027-01 still says 3,36 €
+def test_unsettle_makes_it_live_again():           # only by the one who settled
+def test_unrecorded_weekdays_start_at_the_start_date():
+    # start 2027-01-15, only 18 and 19 recorded -> 15, 20, 21, 22, 25 .. 29; nothing before the 15th
+def test_settle_page_lists_the_empty_weekdays(petrol):
+```
+
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.** The settle page shows the amount, the empty weekdays ("3 munkanap üres: 20., 21., 22. Így jó?") and one "Kifizetve" button carrying `expected_minor`; `AmountChanged` shows the page again with the new amount and a sentence saying it changed. `settle` stores `breakdown()` in `prices_json`; the price page of a paid month reads only that.
+- [ ] **Step 4: Run.** Expected: PASS. **Step 5: Screenshot loop:** settle page, paid month.
+- [ ] **Step 6: Commit** `feat(kozos-ut): paying`.
+
+---
+
+### Task 8: Review, deploy, reminder, docs
 
 Outward-facing. **Each of steps 3 to 5 needs the owner's yes first** (push, public route, Home Assistant change).
 
@@ -385,7 +413,7 @@ automation:
         response_variable: r
         continue_on_error: true
       - condition: template
-        value_template: "{{ not (r is defined and r.status == 200 and r.content.recorded) }}"
+        value_template: "{{ not (r is defined and r.status == 200 and not r.content.remind) }}"
       - action: notify.mobile_app_<device>
         data:
           title: Közös út
