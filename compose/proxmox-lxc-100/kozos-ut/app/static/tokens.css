@@ -1,0 +1,33 @@
+/* Közös út: the Háztartás palette, because the same person uses both. One light
+   theme, chosen from the use scene: a phone in a car park, in daylight. */
+:root {
+  --ground: #f3f1ec;
+  --ground-2: #e7e3da;        /* the today panel */
+  --surface: #ffffff;
+  --ink: #1c1b19;
+  --ink-2: #5f5b53;           /* secondary text, 6.1:1 on --ground, 5.3:1 on --ground-2 */
+  --line: #d6d1c6;
+
+  --petrol: #2e6b4f;          /* a colour is a person's car, on every screen */
+  --electric: #3c5a9a;
+  --focus: #2b5bd7;
+  --error: #a3271c;
+  --error-wash: #f6e3df;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --fs-xs: 0.8125rem;
+  --fs-s: 0.875rem;
+  --fs-m: 1rem;
+  --fs-l: 1.25rem;
+  --fs-xl: 1.75rem;
+
+  --r-panel: 14px;
+  --r-ctl: 12px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --tap: 48px;
+}

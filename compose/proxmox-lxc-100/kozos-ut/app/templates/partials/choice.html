@@ -1,0 +1,21 @@
+{# The three choices for one day. The chosen button sends "clear", every other
+   one its own car: a tap repeated on a stale page never undoes the first. #}
+{% from "partials/icons.html" import icon %}
+{% macro car_label(car, me, other) -%}
+{%- if car == "none" %}Külön megyünk{% elif car == me.car %}A te autód{% else %}{{ other.name }} autója{% endif -%}
+{%- endmacro %}
+
+{% macro choice_card(date, day, me, other, amounts, action) %}
+<form class="choices" method="post" action="{{ action }}">
+  <input type="hidden" name="date" value="{{ date }}">
+  {% for car in [me.car, other.car, "none"] %}
+  {% set chosen = day and day.car == car %}
+  <button class="choice" name="car" value="{{ 'clear' if chosen else car }}"
+          aria-pressed="{{ 'true' if chosen else 'false' }}">
+    <span class="choice__mark car-{{ car }}">{% if chosen %}{{ icon("check") }}{% endif %}</span>
+    <span class="choice__name">{{ car_label(car, me, other) }}{% if car == "electric" %} {{ icon("bolt", "villanyautó") }}{% endif %}</span>
+    {% if amounts %}<span class="num">{{ amounts[car] | plus }}</span>{% endif %}
+  </button>
+  {% endfor %}
+</form>
+{% endmacro %}

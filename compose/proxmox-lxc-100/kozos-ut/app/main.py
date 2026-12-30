@@ -13,9 +13,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import backup, config, migrate, money
+from app import backup, clock, config, migrate, money
 from app.db import Database
-from app.routers import auth
+from app.routers import api, auth, home, settings as settings_router
+from app.strings import hu
 
 BASE_DIR = Path(__file__).parent
 
@@ -30,7 +31,10 @@ async def lifespan(app: FastAPI):
     app.state.db = Database(settings.db_path)
     app.state.templates = Jinja2Templates(directory=BASE_DIR / "templates")
     # Integer cents in, "3,36 €" out. Never divide in a template.
-    app.state.templates.env.filters["eur"] = money.fmt_eur
+    app.state.templates.env.filters.update(
+        eur=money.fmt_eur, plus=money.fmt_plus, num=hu.number,
+        month=hu.month_label, month_name=hu.month_name, month_from=hu.month_from,
+        day=hu.day_label, time=clock.local_time)
     task = asyncio.create_task(
         backup.nightly_task(settings.db_path, settings.backup_dir))
     yield
@@ -87,6 +91,9 @@ async def origin_guard(request: Request, call_next):
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(auth.router)
+app.include_router(home.router)
+app.include_router(settings_router.router)
+app.include_router(api.router)
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)

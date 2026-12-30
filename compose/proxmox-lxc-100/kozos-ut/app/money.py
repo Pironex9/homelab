@@ -45,6 +45,13 @@ def fmt_eur(minor: int) -> str:
     return f"{sign}{grouped},{cents:02d} €"
 
 
+def fmt_plus(minor: int) -> str:
+    """With its sign spelled out, for amounts that add to or take from a debt."""
+    if minor == 0:
+        return "0 €"
+    return ("+" if minor > 0 else "−") + fmt_eur(abs(minor))
+
+
 # Litres, km, cent/km, EUR/l: one plain number, never a thousands separator,
 # so a dot is always the decimal mark here ("0.395" is not 395).
 _DECIMAL = re.compile(r"[0-9]{1,6}(?:[.,][0-9]{1,3})?")

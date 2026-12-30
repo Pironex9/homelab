@@ -35,13 +35,18 @@ def missing(s: Session) -> list[str]:
     return [key for key, rows in _rows(s).items() if not rows]
 
 
+def known(s: Session, month: str) -> dict[str, Decimal]:
+    """What holds in a month, leaving out keys nobody has filled in."""
+    return {key: Decimal(rows[max(m for m in rows if m <= month)])
+            for key, rows in _rows(s).items() if rows}
+
+
 def get(s: Session, month: str) -> dict[str, Decimal]:
-    rows = _rows(s)
-    absent = [key for key in KEYS if not rows[key]]
+    values = known(s, month)
+    absent = [key for key in KEYS if key not in values]
     if absent:
         raise Missing(absent)
-    return {key: Decimal(rows[key][max(m for m in rows[key] if m <= month)])
-            for key in KEYS}
+    return values
 
 
 def next_month(month: str) -> str:

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Beállítások · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/" aria-label="Vissza">{{ icon("left") }}</a>
+  <h1>Beállítások</h1>
+</header>
+<main>
+  {% for title, rows in groups %}
+  <section class="group">
+    <h2>{{ title }}</h2>
+    {% for r in rows %}
+    {% if r.editable %}
+    <details class="row" id="{{ r.key }}"{% if r.error or r.value is none %} open{% endif %}>
+      <summary>
+        <span class="row__name">{{ r.label }}{% if r.next is not none %}<small>{{ after | month_from }} {{ r.next | num }}</small>{% endif %}</span>
+        <span class="row__val num">{% if r.value is none %}hiányzik{% else %}{{ r.value | num }} <small>{{ r.unit }}</small>{% endif %}</span>
+        {{ icon("right") }}
+      </summary>
+      <form class="form" method="post" action="/settings">
+        <input type="hidden" name="key" value="{{ r.key }}">
+        {% if r.error %}<p class="error" role="alert">{{ r.error }}</p>{% endif %}
+        <label for="v-{{ r.key }}">Új érték, {{ r.unit }}</label>
+        <input id="v-{{ r.key }}" name="value" inputmode="decimal" autocomplete="off" required
+               value="{{ r.typed if r.typed is not none else ('' if r.value is none else (r.next if r.next is not none else r.value) | num) }}">
+        {% if r.value is not none %}
+        <label for="f-{{ r.key }}">Mikortól érvényes</label>
+        <select id="f-{{ r.key }}" name="from">
+          <option value="next">{{ after | month_from }}</option>
+          <option value="this">már {{ month | month_from }}</option>
+          {% for m in ended %}<option value="only:{{ m }}">csak {{ m | month_name }}ra, javításként</option>{% endfor %}
+        </select>
+        {% endif %}
+        {% if r.hint %}<p class="hint">{{ r.hint }}</p>{% endif %}
+        <button class="btn" type="submit">Mentés</button>
+      </form>
+    </details>
+    {% else %}
+    <div class="row row--fixed">
+      <span class="row__name">{{ r.label }}{% if r.next is not none %}<small>{{ after | month_from }} {{ r.next | num }}</small>{% endif %}</span>
+      <span class="row__val num">{% if r.value is none %}hiányzik{% else %}{{ r.value | num }} <small>{{ r.unit }}</small>{% endif %}</span>
+    </div>
+    {% endif %}
+    {% if saved == r.key %}<p class="saved" role="status">{{ icon("check") }} Elmentve.</p>{% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+</main>
+{% endblock %}

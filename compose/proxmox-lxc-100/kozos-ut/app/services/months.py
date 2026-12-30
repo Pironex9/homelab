@@ -75,12 +75,16 @@ def state(s: Session, month: str, today: str) -> MonthState:
                       petrol_days * petrol_minor - electric_days * electric_minor + extra)
 
 
-def open_months(s: Session, today: str) -> list[MonthState]:
+def unpaid(s: Session) -> list[str]:
     """Unpaid months with anything in them, oldest first."""
     found = {d[:7] for d in s.scalars(select(Day.date))}
     found |= {d[:7] for d in s.scalars(select(Extra.date).where(Extra.deleted_at.is_(None)))}
     found -= set(s.scalars(select(Settlement.month)))
-    return [state(s, month, today) for month in sorted(found)]
+    return sorted(found)
+
+
+def open_months(s: Session, today: str) -> list[MonthState]:
+    return [state(s, month, today) for month in unpaid(s)]
 
 
 def open_balance(s: Session, today: str) -> int:

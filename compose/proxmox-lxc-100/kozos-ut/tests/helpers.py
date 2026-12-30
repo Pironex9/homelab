@@ -1,4 +1,6 @@
 """Shared test data. 20 km is invented; the real distance is not in this repo."""
+import html
+import re
 from decimal import Decimal as D
 
 from app import clock
@@ -53,3 +55,23 @@ def pay_january(s, balance=466):
                      extras_minor=0, prices_json="{}", paid_by=user(s, "petrol").id,
                      paid_at=clock.now_utc()))
     s.flush()
+
+
+def text(response):
+    """What the page says, without the markup."""
+    body = re.sub(r"(?s)<(script|style|svg)\b.*?</\1>", "", response.text)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", body)))
+
+
+def seed(app, skip=(), fills=DEC, **days_):
+    """Settings, December fill-ups and January days for a route test."""
+    with app.state.db.session() as s:
+        add_rates(s, skip)
+        add_fills(s, fills)
+        add_days(s, **days_)
+
+
+def day(app, date):
+    from app.models import Day
+    with app.state.db.session() as s:
+        return s.get(Day, date)

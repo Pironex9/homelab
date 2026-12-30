@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/choice.html" import choice_card, car_label %}
+{% set labels = {"shared_km": "közös út", "wear": "kopás", "petrol_use": "kezdő fogyasztás",
+                 "petrol_price": "kezdő benzinár", "electric_use": "a villanyautó fogyasztása",
+                 "electric_price": "a töltés ára"} %}
+{% block body_attrs %} data-live{% endblock %}
+{% block body %}
+<header class="topbar">
+  <span class="topbar__name">Közös út</span>
+  <span class="topbar__month">{{ today | month }}</span>
+  <button class="icon-btn" popovertarget="menu" aria-label="Menü">{{ icon("menu") }}</button>
+</header>
+{% include "partials/menu.html" %}
+<main>
+  {% if missing %}
+  <section class="notice">
+    {% if me.car == "petrol" %}
+    <p>Az összegekhez még hiányzik: {% for key in missing %}{{ labels[key] }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    <a class="btn btn--small" href="/settings">Beállítások megnyitása</a>
+    {% else %}
+    <p>Még nincs beállítva. A napokat már rögzítheted, az összegek később jelennek meg.</p>
+    {% endif %}
+  </section>
+  {% elif balance > 0 %}
+  <h1 class="statement">{{ other.name }} eddig <span class="num"><strong>{{ balance | eur }}</strong>-val</span> tartozik.</h1>
+  {% elif balance < 0 %}
+  <h1 class="statement">Eddig <span class="num"><strong>{{ -balance | eur }}</strong>-val</span> tartozol.</h1>
+  {% else %}
+  <h1 class="statement">Nincs tartozás.</h1>
+  {% endif %}
+
+  {% if older %}
+  <ul class="older">
+    {% for month, minor in older %}
+    <li><a href="/month/{{ month }}">
+      <span>{{ month | month_name | capitalize }}: <b class="num">{{ minor | abs | eur }}</b>
+        <small>{% if minor > 0 %}{{ other.name }} tartozik{% else %}Te tartozol{% endif %}, még nincs kifizetve</small></span>
+      {{ icon("right") }}</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <section class="today">
+    {% if stale %}<p class="today__stale" role="status">Közben új nap kezdődött. Ez már a mai kártya.</p>{% endif %}
+    <h2>Ma, {{ today | day }}</h2>
+    <p class="today__state">
+      {%- if day %}Rögzítve: {{ names[day.updated_by] }}, {{ day.updated_at | time }}
+      {%- else %}Kinek az autójával mentek?{% endif -%}
+    </p>
+    {{ choice_card(today, day, me, other, amounts, "/today") }}
+  </section>
+
+  {% if recent %}
+  <ul class="days">
+    {% for d, minor in recent %}
+    <li>
+      <span class="dot car-{{ d.car }}"></span>
+      <span>{{ d.date | day }}<small>{{ "külön mentetek" if d.car == "none" else car_label(d.car, me, other) }}{% if d.car == "electric" %} {{ icon("bolt", "villanyautó") }}{% endif %}</small></span>
+      {% if minor is not none %}<span class="num{% if minor %} days__sum{% endif %}">{{ minor | plus }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</main>
+{% endblock %}
