@@ -4,7 +4,7 @@
 **Hostname:** docker-host (LXC 100, Jellyfin 12.4.0) + bedroom Android TV
 **IP address:** 192.168.0.110 (server), 192.168.0.49 (bedroom TV)
 
-## Status: applied, not yet judged by ear
+## Status: applied, speech is better, slight distortion still open
 
 On the bedroom TV, which plays through its built-in speakers, speech in 5.1 films was quiet and effects were loud, with the Jellyfin app's night mode already on. The living-room TV, with an external 2.1 speaker, sounded better.
 
@@ -16,7 +16,7 @@ The fix needs one setting in each of two places:
 | Server | Audio boost when downmixing (`DownMixAudioBoost`) | `2` | `1` |
 | Bedroom TV, in the Jellyfin app | Audio output | Direct | **Downmix to stereo** |
 
-Measured on two films, this puts the center channel, where the dialogue is, about 13 dB further above everything else. The session and the ffmpeg log confirm that the TV receives the new mix. Whether it sounds better in the room has not been reported yet.
+Measured on two films, this puts the center channel, where the dialogue is, about 13 dB further above everything else. The session and the ffmpeg log confirm that the TV receives the new mix. By ear the result is better, with slight distortion that has not been traced yet (see below).
 
 ## Why the server settings alone do nothing
 
@@ -82,6 +82,15 @@ $FF -loglevel error -ss 900 -t 1500 -i film.mkv -map 0:1 -vn -sn \
   | $FF -hide_banner -nostats -i - -af ebur128=peak=true:framelog=quiet -f null -
 ```
 
+## The slight distortion
+
+The server is unlikely to be the cause. Over the whole drama (112 minutes) with the live setting, about 1,800 samples per channel hit full scale, roughly 0.04 seconds in total. That can be audible on the loudest peaks, but not as general distortion. A boost of 0.7 removes the clipping completely (-1.3 dBFS peak) and is 3 dB quieter.
+
+Two suspects are left, neither tested yet:
+
+- **Night mode in the app.** Its limiter starts at -24 dB, while the new mix averages about -21 LUFS, so it is probably working almost all the time. The effects are already lower in the new mix, so the first test is the same scene with night mode off.
+- **The TV's speakers.** The dialogue now reaches them at full level. If the distortion only appears at high volume, this is the likely one.
+
 ## Applying it
 
 In the web UI both server settings are on the transcoding page of the dashboard. Here they were changed with `GET` and `POST /System/Configuration/encoding`: read the whole object, change the two fields, send the whole object back. No restart was needed.
@@ -96,6 +105,7 @@ After the change on the TV and a restart of the film, the session showed `AudioC
 
 ## Side effects
 
+- **Downmix to stereo costs DirectPlay for every file whose audio is not AAC, MP2 or MP3, even if it is already stereo.** The same AV1 + Opus 2.0 anime episode, on the same TV and app version, started with no ffmpeg job on 2026-12-28 and as a full video transcode (AV1 to `hevc_qsv`, 3x realtime) on 2026-12-30. The app's profile no longer lists Opus, so the server has to convert the audio, and its default MPEG-TS HLS output apparently cannot carry the AV1 video along. An HEVC + Opus film only had its audio converted, with the video copied. An H.264 + AAC episode still ran as DirectPlay.
 - The algorithm is global. Every client that asks for stereo from a 5.1 source gets it, for example a phone. A client that receives the original track is not affected.
 - The LFE channel is dropped, and music and effects are cut to 30%. That suits small TV speakers.
 
