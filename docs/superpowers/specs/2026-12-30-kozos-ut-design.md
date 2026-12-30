@@ -179,23 +179,24 @@ Manual refuel entry stays for good, as the fallback for a lost receipt.
 
 ## 8. Build
 
-Same shape as Haztartas: FastAPI, SQLite in WAL mode, Jinja and htmx, one
-container on LXC 100, Komodo deploy. Port 3012 (unused in the repo and closed on
-the host on 2026-12-30).
+Same shape as Haztartas: FastAPI, SQLite in WAL mode, Jinja with plain forms (no
+htmx, no service worker), one container on LXC 100, Komodo deploy. Port 3012
+(unused in the repo and closed on the host on 2026-12-30).
 
 Copied from Haztartas phase 1: login, sessions, lockout, CSRF guard, migrations,
 nightly backup, money helpers, user CLI. Not copied: roles, wallets, currencies,
 offline queue, extraction.
 
-- `user(id, name, password_hash, failed_logins, locked_until)`
-- `car(id, owner_user_id UNIQUE, name, energy)`
-- `rate(from_month, key, value)` - shared km, wear, each car's consumption and
+- `user(id, name, username, car petrol|electric UNIQUE, password_hash, failed_logins, locked_until)` -
+  two users, one car each, so there is no car table
+- `rate(key, from_month, value)` - shared km, wear, each car's consumption and
   unit price (for the petrol car only the starting values); the latest row not
   after the month applies
-- `day(date PK, car_id NULL, updated_by, updated_at)` - NULL car = separately
-- `extra(id, date, amount_minor, owed_by, note, created_by, deleted_at)`
-- `refuel(id, external_id UNIQUE NULL, car_id, date, odometer NULL, millilitres, total_minor, full, skip, dismissed)`
-- `settlement(month PK, amount_minor, price_a_minor, price_b_minor, paid_at, paid_by)`
+- `day(date PK, car petrol|electric|none, updated_by, updated_at)`
+- `extra(id, form_id, date, amount_minor, owed_by, note, created_by, deleted_at)`
+- `refuel(id, form_id, date, odometer, millilitres, total_minor, is_full, skip, deleted_at)`
+- `settlement(month PK, balance_minor, day counts and prices, extras_minor, paid_by, paid_at)`
+- phase 2 adds `refuel_draft(external_id UNIQUE, ...)` for what Haztartas sends
 
 Money is integer cents. EUR/km is computed, never stored rounded.
 
