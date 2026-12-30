@@ -28,7 +28,9 @@ price covers half of the real running cost of the shared leg and nothing else.
 | Refuel receipts are photographed once, in Haztartas; only the fuel line comes here | owner |
 | Main screen: today card. Month calendar and price breakdown one tap behind it | owner |
 | Every km between two fill-ups counts in the average; a "do not count" switch leaves out a holiday tank | proposed, no objection |
-| Passenger pays half of the shared leg: energy plus 6 cent/km wear | proposed, no objection; the 6 cent is a guess and is editable |
+| Passenger pays half of the shared leg: energy plus wear | owner |
+| Both have a login and either may record a day; each edits only their own car's numbers | owner |
+| Wear per km is adjustable; starts at 6 cent/km, which is a guess | owner |
 | Separate app and login; the colleague never reaches Haztartas | proposed, no objection |
 
 ## 3. The price
@@ -60,19 +62,24 @@ Worked example, also the first test:
 
 | Interval closed | km | litres | paid |
 |---|---|---|---|
-| Dec 14 | 605 | 41.70 | 72.85 EUR |
-| Dec 27 | 583 | 41.40 | 71.99 EUR |
+| Dec 14 | 655 | 40.60 | 70.93 EUR |
+| Dec 27 | 668 | 41.40 | 71.99 EUR |
 
-144.84 / 1188 = 0.1219 EUR/km (7.0 l/100 km). January day price:
-20 x (0.1219 + 0.06) = **3.64 EUR**.
+142.92 / 1323 = 0.1080 EUR/km (6.2 l/100 km). January day price:
+20 x (0.1080 + 0.06) = **3.36 EUR**.
 
 **Electric car.** Two numbers the colleague edits when they change: kWh/100 km
 and EUR/kWh. At 19.4 kWh and 0.39 EUR: 20 x (0.0757 + 0.06) = **2.71 EUR**. No
 charging log: full-to-full does not work for a car charged to varying levels.
 
 **When a price changes.** An unpaid month is always computed live, so a
-corrected typo fixes it. Marking a month paid stores its prices and amount, and
-nothing edited later changes it.
+corrected refuel typo fixes it. Marking a month paid stores its prices and
+amount, and nothing edited later changes it.
+
+**Rates have a start month.** Shared km, wear and the electric car's two numbers
+are saved with "from next month" (default) or "from this month" (to fix a typo).
+Earlier months keep the old rate, so raising the wear in February never
+rewrites an unpaid January.
 
 ## 4. Screens
 
@@ -83,17 +90,17 @@ owner and the electric one for the colleague.
 **Today (home)**
 
 ```
-A kollega eddig 5,50 EUR-val tartozik.
+A kollega eddig 4,66 EUR-val tartozik.
 
 Ma, januar 14., csutortok
 Kinek az autojaval mentek?
-[ A te autod                +3,64 ]
+[ A te autod                +3,36 ]
 [ Kollega autoja            -2,71 ]
 [ Kulon megyunk              0,00 ]
 
 szerda   Kollega autoja     -2,71
 kedd     kulon mentetek      0,00
-hetfo    A te autod         +3,64
+hetfo    A te autod         +3,36
 ```
 
 - One tap records the day, no save button. Another tap on a different button
@@ -167,8 +174,10 @@ nightly backup, money helpers, user CLI. Not copied: roles, wallets, currencies,
 offline queue, extraction.
 
 - `user(id, name, password_hash, failed_logins, locked_until)`
-- `car(id, owner_user_id UNIQUE, name, energy, base_consumption, base_unit_price)`
-- `setting(shared_km, wear_per_km)` - one row
+- `car(id, owner_user_id UNIQUE, name, energy)`
+- `rate(from_month, key, value)` - shared km, wear, each car's consumption and
+  unit price (for the petrol car only the starting values); the latest row not
+  after the month applies
 - `day(date PK, car_id NULL, updated_by, updated_at)` - NULL car = separately
 - `extra(id, date, amount_minor, owed_by, note, created_by, deleted_at)`
 - `refuel(id, external_id UNIQUE NULL, car_id, date, odometer NULL, millilitres, total_minor, full, skip, dismissed)`
@@ -192,6 +201,7 @@ Where a wrong answer is silent:
 - odometer from three digits, including a rollover (85 982 then 565 is 86 565)
 - balance over unpaid months, both directions, with other items
 - a paid month does not move when a refuel, the wear or the distance changes
+- a rate set from February leaves an unpaid January alone
 - the colleague gets 403 on every refuel route; `/api/*` without the token is 401
 
 ## 9. Phases
