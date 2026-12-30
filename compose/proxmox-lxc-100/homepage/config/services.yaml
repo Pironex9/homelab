@@ -335,6 +335,15 @@
         description: Document signing
         siteMonitor: https://sign.homelabor.net
         statusStyle: dot
+    - Közös út:
+        # `href` is the public route (Secure cookie), `siteMonitor` the
+        # container, as with Pedikur below. The address comes from the stack
+        # environment in Komodo, because it is kept out of this repo.
+        icon: mdi-car-multiple
+        href: {{HOMEPAGE_VAR_KOZOS_UT_URL}}
+        description: Shared commute
+        siteMonitor: http://192.168.0.110:3012/health
+        statusStyle: dot
     - Utilities Links:
         - Syncthing (PVE):
             icon: syncthing.png
