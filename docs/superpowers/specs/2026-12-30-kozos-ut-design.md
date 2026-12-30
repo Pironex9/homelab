@@ -31,6 +31,7 @@ price covers half of the real running cost of the shared leg and nothing else.
 | Passenger pays half of the shared leg: energy plus wear | owner |
 | Both have a login and either may record a day; each edits only their own car's numbers | owner |
 | Wear per km is adjustable; starts at 6 cent/km, which is a guess | owner |
+| Weekday reminder at 18:00 on the owner's phone through Home Assistant, only if the day is not recorded | owner |
 | Separate app and login; the colleague never reaches Haztartas | proposed, no objection |
 | Only the owner refuels the petrol car. The household's second car is out of scope | owner |
 
@@ -144,7 +145,15 @@ freezes the month: amount and both day prices are stored, its days and items bec
 read-only. Undo deletes the frozen record and the month is live again. Money
 moves outside the app, cash or transfer; no payment QR.
 
-## 6. Haztartas link (phase 2)
+## 6. Reminder
+
+`GET /api/today` answers `{"date", "recorded"}`, with the bearer token from
+section 7 and reachable on the LAN only. A Home Assistant automation calls it on
+weekdays at 18:00 and, if `recorded` is false, notifies the owner's phone; a tap
+opens the today card. No push code in the app. If the call fails, it notifies
+anyway: a needless reminder is cheaper than a silent gap.
+
+## 7. Haztartas link (phase 2)
 
 **Haztartas is the client in both directions.** Kozos ut is the app an outsider
 can log in to, so it holds no credential for the family's data. It exposes a
@@ -166,7 +175,7 @@ draft arrives without litres and that field is typed too.
 
 Manual refuel entry stays for good, as the fallback for a lost receipt.
 
-## 7. Build
+## 8. Build
 
 Same shape as Haztartas: FastAPI, SQLite in WAL mode, Jinja and htmx, one
 container on LXC 100, Komodo deploy. Port 3012 (unused in the repo and closed on
@@ -195,7 +204,7 @@ SSO elsewhere, `/api/*` blocked). Docs use a placeholder domain.
 **Backup.** Nightly SQLite snapshot plus the LXC 100 vzdump, as Haztartas. No
 offsite copy.
 
-## 8. Tests
+## 9. Tests
 
 Where a wrong answer is silent:
 
@@ -206,17 +215,19 @@ Where a wrong answer is silent:
 - the unrecorded weekday list before closing
 - a paid month does not move when a refuel, the wear or the distance changes
 - a rate set from February leaves an unpaid January alone
+- `GET /api/today` before and after recording, and for "separately"
 - the colleague gets 403 on every refuel route; `/api/*` without the token is 401
 
-## 9. Phases
+## 10. Phases
 
-1. Everything except section 6. Usable alone, three numbers typed per refuel.
+1. Everything except section 7, with the reminder. Usable alone, three numbers
+   typed per refuel.
 2. The Haztartas link, once Haztartas phase 2 is live.
 
-Later, only if missed: evening reminder for an unrecorded day, a "saved this
-year" line, offline recording, a second passenger.
+Later, only if missed: a reminder for the colleague too, a "saved this year"
+line, offline recording, a second passenger.
 
-## 10. Open
+## 11. Open
 
 - The colleague's charging price (EUR/kWh) - a setting, blocks nothing.
 - The 6 cent/km wear. For scale: the Slovak 2026 business-travel rate is
