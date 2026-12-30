@@ -2,7 +2,7 @@
 from decimal import Decimal as D
 
 from app import clock
-from app.models import Rate, Refuel, User
+from app.models import Rate, Refuel, Settlement, User
 from app.services.pricing import Fill
 
 # Three full tanks: the January 2027 price is 14292 / 1323 cent/km.
@@ -37,4 +37,19 @@ def add_fills(s, fills=DEC):
                       millilitres=f.millilitres, total_minor=f.total_minor,
                       is_full=int(f.is_full), skip=int(f.skip), created_at=clock.now_utc())
                for f in fills])
+    s.flush()
+
+
+def add_days(s, **days):
+    """add_days(s, d18="petrol") records 2027-01-18 as the petrol user."""
+    from app.services.days import set_day
+    for key, car in days.items():
+        set_day(s, user(s, "petrol"), f"2027-01-{int(key[1:]):02d}", car, "2027-12-31")
+
+
+def pay_january(s, balance=466):
+    s.add(Settlement(month="2027-01", balance_minor=balance, petrol_days=3,
+                     petrol_day_minor=336, electric_days=2, electric_day_minor=271,
+                     extras_minor=0, prices_json="{}", paid_by=user(s, "petrol").id,
+                     paid_at=clock.now_utc()))
     s.flush()

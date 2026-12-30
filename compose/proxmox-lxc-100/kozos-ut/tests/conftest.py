@@ -18,6 +18,21 @@ def db_path(tmp_path):
 
 
 @pytest.fixture
+def s(db_path, tmp_path):
+    """One open session on a migrated database with both users, all six
+    settings and the December fill-ups. For service tests."""
+    from app import migrate
+    from app.db import Database
+    from tests import helpers
+    migrate.run(db_path, backup_dir=tmp_path / "backup")
+    with Database(db_path).session() as session:
+        helpers.add_users(session)
+        helpers.add_rates(session)
+        helpers.add_fills(session)
+        yield session
+
+
+@pytest.fixture
 def on(monkeypatch):
     """on("2027-01-20") makes that the local date for the rest of the test."""
     from app import clock

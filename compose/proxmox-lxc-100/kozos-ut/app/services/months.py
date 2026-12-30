@@ -1,0 +1,87 @@
+"""What a month comes to. Balances are signed: positive means the electric
+user owes the petrol user."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Day, Extra, Settlement, User
+from app.services import pricing, rates, refuels
+
+
+@dataclass(frozen=True)
+class MonthState:
+    month: str
+    paid: bool
+    ended: bool
+    petrol_days: int
+    petrol_day_minor: int
+    electric_days: int
+    electric_day_minor: int
+    extras_minor: int
+    balance_minor: int
+    paid_at: str | None = None
+
+
+@dataclass(frozen=True)
+class Prices:
+    shared_km: Decimal
+    wear: Decimal
+    petrol: pricing.Energy
+    electric: pricing.Energy
+
+    def day_minor(self, car: str) -> int:
+        return pricing.day_price(self.shared_km, getattr(self, car).cents_per_km, self.wear)
+
+
+def prices(s: Session, month: str) -> Prices:
+    r = rates.get(s, month)
+    closed = pricing.intervals(refuels.fills(s))
+    return Prices(
+        r["shared_km"], r["wear"],
+        pricing.petrol_energy(month, closed, r["petrol_use"], r["petrol_price"]),
+        pricing.electric_energy(r["electric_use"], r["electric_price"]))
+
+
+def days(s: Session, month: str) -> list[Day]:
+    return list(s.scalars(select(Day).where(Day.date.startswith(month)).order_by(Day.date)))
+
+
+def extras(s: Session, month: str) -> list[Extra]:
+    return list(s.scalars(select(Extra).where(
+        Extra.date.startswith(month), Extra.deleted_at.is_(None))
+        .order_by(Extra.date, Extra.id)))
+
+
+def state(s: Session, month: str, today: str) -> MonthState:
+    ended = month < today[:7]
+    paid = s.get(Settlement, month)
+    if paid is not None:   # as it was paid, whatever changed since
+        return MonthState(month, True, ended, paid.petrol_days, paid.petrol_day_minor,
+                          paid.electric_days, paid.electric_day_minor,
+                          paid.extras_minor, paid.balance_minor, paid.paid_at)
+    p = prices(s, month)
+    cars = [d.car for d in days(s, month)]
+    petrol_days, electric_days = cars.count("petrol"), cars.count("electric")
+    petrol_minor, electric_minor = p.day_minor("petrol"), p.day_minor("electric")
+    electric_user = s.scalars(select(User.id).where(User.car == "electric")).one_or_none()
+    extra = sum(e.amount_minor if e.owed_by == electric_user else -e.amount_minor
+                for e in extras(s, month))
+    return MonthState(month, False, ended, petrol_days, petrol_minor,
+                      electric_days, electric_minor, extra,
+                      petrol_days * petrol_minor - electric_days * electric_minor + extra)
+
+
+def open_months(s: Session, today: str) -> list[MonthState]:
+    """Unpaid months with anything in them, oldest first."""
+    found = {d[:7] for d in s.scalars(select(Day.date))}
+    found |= {d[:7] for d in s.scalars(select(Extra.date).where(Extra.deleted_at.is_(None)))}
+    found -= set(s.scalars(select(Settlement.month)))
+    return [state(s, month, today) for month in sorted(found)]
+
+
+def open_balance(s: Session, today: str) -> int:
+    return sum(m.balance_minor for m in open_months(s, today))
