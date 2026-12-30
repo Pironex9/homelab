@@ -91,8 +91,10 @@ After creating the resource, verify from outside (mobile data, not the LAN):
 ## Reminder from Home Assistant
 
 `GET /api/today` returns `{"date": "2027-01-15", "remind": true}` while the day
-is unrecorded, from `KOZOS_UT_START_DATE` on. The automation also notifies when
-the app does not answer, so a dead container is noticed the same day.
+is unrecorded, from `KOZOS_UT_START_DATE` on. The automation also notifies, with
+another text, when the app does not answer, so a dead container is noticed the
+same day. The first `rest_command` in `configuration.yaml` needs a Home Assistant
+restart, later edits only `rest_command.reload`.
 
 ```yaml
 rest_command:
@@ -109,21 +111,25 @@ automation:
       - action: rest_command.kozos_ut_today
         response_variable: r
         continue_on_error: true
+      - variables:
+          ok: >-
+            {{ r is defined and r.status == 200 and r.content is mapping
+            and r.content.date == now().date() | string }}
       - condition: template
-        value_template: >-
-          {{ not (r is defined and r.status == 200 and r.content is mapping
-          and r.content.date == now().date() | string and r.content.remind is false) }}
+        value_template: "{{ not ok or r.content.remind is not false }}"
       - action: notify.mobile_app_<device>
         data:
           title: Közös út
-          message: Kinek az autójával mentetek ma?
+          message: >-
+            {{ 'Kinek az autójával mentetek ma?' if ok
+            else 'Az app nem válaszol, nézd meg a kozos-ut konténert.' }}
           data: {clickAction: "https://kozos-ut.example/", url: "https://kozos-ut.example/"}
 ```
 
 It stays silent only on a clear "no" for today; anything else, a wrong page or
-an old answer included, notifies. What `rest_command` does on a timeout is not documented. Test all three cases:
-an unrecorded day notifies, a recorded one is silent, a stopped container
-notifies.
+an old answer included, notifies. Run on Home Assistant 2026.12.3 on 2026-12-30:
+a `remind: true` answer asks, `remind: false` is silent, a stopped container and
+a frozen one (`docker pause`, so `rest_command` times out) both report the app.
 
 ## Backup
 
