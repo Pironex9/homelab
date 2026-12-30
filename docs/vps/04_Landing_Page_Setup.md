@@ -122,11 +122,13 @@ The stack is registered with **`auto_update` and `poll_for_updates` off**, delib
 
 ```bash
 # first run, and after any content change
-ssh vps 'cd /etc/komodo/repos/github/compose/vps/landing && sh build.sh && docker compose up -d'
+ssh vps 'cd /etc/komodo/repos/github && git pull --ff-only && cd compose/vps/landing && sh build.sh && docker compose up -d'
 
 # any later rebuild: recreate, do not restart
-ssh vps 'cd /etc/komodo/repos/github/compose/vps/landing && sh build.sh && docker rm -f landing && docker compose up -d'
+ssh vps 'cd /etc/komodo/repos/github && git pull --ff-only && cd compose/vps/landing && sh build.sh && docker rm -f landing && docker compose up -d'
 ```
+
+The `git pull` matters: `build.sh` counts the stacks in the VPS checkout, and a push to GitHub does not update that. Skip it and the build succeeds with the old number.
 
 Recreating rather than restarting is required because the build deletes and recreates `dist/`, which breaks an existing bind mount.
 

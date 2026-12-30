@@ -11,8 +11,12 @@ any Compose Stack anywhere in this repo**, rebuild and recreate this one, or the
 number silently goes stale:
 
 ```bash
-ssh vps 'cd /etc/komodo/repos/github/compose/vps/landing && sh build.sh && docker rm -f landing && docker compose up -d'
+ssh vps 'cd /etc/komodo/repos/github && git pull --ff-only && cd compose/vps/landing && sh build.sh && docker rm -f landing && docker compose up -d'
 ```
+
+The `git pull` is part of the job. The count comes from the checkout on the VPS, and a
+push does not update it. Without the pull the build says `ok` and prints the old number
+again, as it did on 2026-12-30. Check the last line: `build: ok, N compose stacks`.
 
 The uptime figure needs none of this: it is fetched live from Uptime Kuma by the
 browser and cannot drift.
@@ -179,7 +183,8 @@ Every later rebuild must recreate rather than restart. `build.sh` deletes and
 recreates `dist/`, which breaks an already-running container's bind mount:
 
 ```bash
-cd /etc/komodo/repos/github/compose/vps/landing
+cd /etc/komodo/repos/github && git pull --ff-only
+cd compose/vps/landing
 sh build.sh
 docker rm -f landing && docker compose up -d
 ```
