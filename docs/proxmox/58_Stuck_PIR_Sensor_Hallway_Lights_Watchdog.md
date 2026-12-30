@@ -4,7 +4,9 @@
 **Hostname:** haos (VM 101, Home Assistant OS, Zigbee2MQTT 2.14.3)
 **IP address:** 192.168.0.202
 
-## Status: fixed
+## Status: silent-sensor fault fixed, repeating-sensor fault under observation
+
+**Update 2026-12-30:** the same sensor showed a second fault that the watchdog cannot clear. See [Second failure mode](#second-failure-mode-2026-12-30-true-every-60-seconds). The rest of this section describes the November fault.
 
 The two hallway lights came on at 04:23 with nobody in the hallway, and all three hallway automations failed to turn them off. A Tuya `ZMS-102` PIR sensor had stopped reporting with its occupancy still `true`. Z2M has no software timeout option for this model, so the fix is a Home Assistant automation. After 5 minutes of continuous `on`, it publishes a fake `occupancy:false` on the device's Z2M topic.
 
@@ -99,14 +101,51 @@ Design notes:
 - **5 minutes.** The sensor's own hold is at most 120 s. A real walker in a hallway does not keep it on for 5 minutes, and if someone does, the next real `true` turns the lights back on.
 - **The logbook line** leaves a record each time the watchdog fires. Without it, a fired watchdog is indistinguishable from the sensor's own `false`.
 
-Verification: firing the automation by hand while the sensor was already `off` published the payload, and all six of the device's entities parsed it without error. The actual stuck `on` to `off` path has not fired live yet. Its first occurrence will show up as the logbook line above.
+Verification: firing the automation by hand while the sensor was already `off` published the payload, and all six of the device's entities parsed it without error. The stuck `on` to `off` path had not fired live when this was written. It has since: on 2026-12-30 at 16:04:39 the watchdog cleared the sensor after exactly 5 minutes, and the lights went off 5 s later. That was a repeating sensor, not a silent one, so they came back on at 16:05:39 (see below).
+
+## Second failure mode (2026-12-30): `true` every 60 seconds
+
+The lights would not stay off, and running the watchdog by hand did not help. This time the sensor was not silent. The Z2M log shows it sending a fresh `occupancy:true` every 60 s, its `keep_time`, for 7 to 11 minutes at a time:
+
+| First `true` | Repeats | Length | Triggers from the other two sensors |
+|---|---|---|---|
+| 13:49:15 | 11 | 11 min 04 s | 0 |
+| 15:59:39 | 7 | 7 min 05 s | 3 |
+| 16:22:29 | 10 | 10 min 05 s | 5 |
+| 17:49:38 | 10 | 10 min 04 s | 0 |
+
+One repeat after a walk past is normal for this sensor. In the Z2M logs that still exist (from 2026-10-23, with gaps), there were never more than 5 in a row before that day.
+
+Each real `true` overwrites the watchdog's fake `false`, so the lights come back within a minute:
+
+| Watchdog run by hand | Next real `true`, lights back on |
+|---|---|
+| 17:53:14 | 17:53:38 |
+| 17:53:42 | 17:54:38 |
+| 17:57:49 | 17:58:38 |
+
+The lights went off for good at 17:59:47, 5 s after the sensor sent its own `false`.
+
+The cause is not known. Two of the four episodes had no activity on the other two sensors, which points to false detection, but someone standing near the middle sensor would look the same. The battery reading does not settle it: it has said 92% since November.
+
+### Change: sensitivity from `high` to `medium`
+
+Set through `select.szenzor_folyoso_kozep_sensitivity`. The sensor sleeps, so the command sent at 18:06 waited without any log line, and the entity kept showing `high`. It took effect at 18:23:31, one second after someone walked past. After changing a setting on this sensor, walk past it and check the entity again.
+
+The first walk past at `medium` still gave two repeats and 3 min 05 s of `on`, so the change is not yet proven to help.
+
+If the repeats return with nobody in the hallway:
+
+1. Replace the battery.
+2. If that does not help, change the lighting automations so the middle sensor can turn the lights on but cannot keep them on.
 
 ## Known limits
 
+- The watchdog only helps when the sensor goes silent. It cannot hold the state at `false` while the sensor keeps sending `true`.
 - A Z2M restart replays the cached device state, which may still be `true`. The watchdog clears it again 5 minutes later.
 - Z2M's own cached state keeps saying `true` until the sensor sends something real. Only Home Assistant sees the fake `false`.
-- The short phantom triggers at night still happen, and still clear on their own. Lowering `sensitivity` from `high` to `medium` is the next step for those, at the risk of missing a fast walk past the sensor. That trade-off is still open.
+- The short phantom triggers at night still happen, and still clear on their own. `sensitivity` has been `medium` since 2026-12-30, at the risk of missing a fast walk past the sensor. Whether it reduces them is not known yet.
 
 ## Rollback
 
-Delete the automation (Settings > Automations > "Folyoso Kozep szenzor watchdog" > Delete). Nothing else was changed.
+Delete the automation (Settings > Automations > "Folyoso Kozep szenzor watchdog" > Delete). To undo the 2026-12-30 change, set `select.szenzor_folyoso_kozep_sensitivity` back to `high` and walk past the sensor. Nothing else was changed.
