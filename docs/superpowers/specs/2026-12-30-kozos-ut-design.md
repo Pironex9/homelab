@@ -32,6 +32,7 @@ price covers half of the real running cost of the shared leg and nothing else.
 | Both have a login and either may record a day; each edits only their own car's numbers | owner |
 | Wear per km is adjustable; starts at 6 cent/km, which is a guess | owner |
 | Separate app and login; the colleague never reaches Haztartas | proposed, no objection |
+| Only the owner refuels the petrol car. The household's second car is out of scope | owner |
 
 ## 3. The price
 
@@ -149,7 +150,7 @@ small `/api/*` with one bearer token, blocked in Pangolin, like Pedikur's.
 
 - `POST /api/refuels` - `{external_id, date, litres, total}` for a confirmed
   fuel line. Arrives as a draft; the owner adds the odometer or taps "Nem ez az
-  auto". `external_id` is unique, so a retry never doubles it and a dismissed
+  auto" (the household has a second car whose receipts also land in Haztartas). `external_id` is unique, so a retry never doubles it and a dismissed
   one does not come back. Nothing else from the receipt is sent.
 - `GET /api/settlements` - paid months. Haztartas turns each into a draft
   income (or expense, if the owner owed), the same mechanism as the planned
