@@ -24,7 +24,9 @@ main { max-width: 480px; margin: 0 auto; padding: var(--s-2) var(--s-4) var(--s-
 .topbar { display: flex; align-items: center; gap: var(--s-2); max-width: 480px;
           margin: 0 auto; padding: var(--s-2) var(--s-4) 0; }
 .topbar__name { font-weight: 700; margin-right: auto; }
-.topbar__month { font-size: var(--fs-s); color: var(--ink-2); }
+.topbar__month { display: flex; align-items: center; min-height: var(--tap); font-size: var(--fs-s);
+                 color: var(--ink-2); text-underline-offset: 3px; }
+.steps { display: flex; margin-left: auto; }
 .topbar h1 { margin: 0; font-size: var(--fs-l); font-weight: 700; }
 .icon-btn { display: grid; place-items: center; width: var(--tap); height: var(--tap);
             margin-right: calc(var(--s-3) * -1); border: 0; border-radius: 50%;
@@ -73,13 +75,42 @@ main { max-width: 480px; margin: 0 auto; padding: var(--s-2) var(--s-4) var(--s-
 .choice[aria-pressed="true"] .num { color: var(--ground); }
 .choice[aria-pressed="true"] .choice__mark { width: 22px; height: 22px; margin: 0; background: none; }
 
+.why { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: calc(var(--s-3) * -1);
+       font-size: var(--fs-s); color: var(--ink-2); text-underline-offset: 3px; }
+
 /* ---------- recorded days ---------- */
 .days { list-style: none; margin: var(--s-4) 0 0; padding: 0; }
 .days li { display: grid; grid-template-columns: 14px 1fr auto; align-items: center;
            gap: var(--s-3); min-height: 54px; border-bottom: 1px solid var(--line); }
 .days li:last-child { border-bottom: 0; }
 .days small { display: block; color: var(--ink-2); font-size: var(--fs-xs); }
+.days a { display: block; padding: var(--s-2) 0; text-decoration: none; }
 .days__sum { font-weight: 800; }
+.days .item { grid-template-columns: 14px 1fr auto auto; overflow-wrap: anywhere; }
+.dot--item { border: 2px solid var(--ink-2); }
+
+/* ---------- month ---------- */
+.cal { display: grid; grid-template-columns: repeat(var(--days), 1fr); gap: 6px; margin: var(--s-4) 0; }
+.cal__head { font-size: var(--fs-xs); color: var(--ink-2); text-align: center; }
+.cal__day { display: grid; place-items: center; min-height: var(--tap); border-radius: 9px;
+            border: 1.5px solid var(--line); font-weight: 600; text-decoration: none; }
+.cal__day.car-petrol, .cal__day.car-electric { border-color: transparent; color: #fff; }
+.cal__day.car-none { color: var(--ink); text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground); }
+.cal__day--later { border-color: transparent; color: var(--ink-2); font-weight: 400; }
+.cal__day[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
+a.cal__day:hover { border-color: var(--ink-2); }
+
+/* ---------- price ---------- */
+.price { margin: var(--s-2) 0 var(--s-5); }
+.price h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--fs-m); }
+.price dl { margin: var(--s-1) 0 0; }
+.price dl div { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+                min-height: 54px; border-bottom: 1px solid var(--line); }
+.price dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.price small { display: block; color: var(--ink-2); font-size: var(--fs-xs); }
+.price .price__half { border-bottom: 0; }
+.price__half dt { font-weight: 700; }
+.price__half dd { font-size: var(--fs-l); font-weight: 800; }
 .dot { width: 12px; height: 12px; border-radius: 3px; }
 
 /* ---------- forms ---------- */
@@ -99,6 +130,7 @@ main { max-width: 480px; margin: 0 auto; padding: var(--s-2) var(--s-4) var(--s-
 
 .btn--quiet { min-height: var(--tap); margin: 0; padding: 0 var(--s-3); border: 1.5px solid var(--ink);
               background: none; color: var(--ink); font-size: var(--fs-s); }
+.btn--wide { display: grid; min-height: 52px; margin-top: var(--s-4); }
 .btn--quiet:hover { background: var(--ground); }
 .btn--danger { background: none; color: var(--error); font-weight: 600; }
 .btn--danger:hover { background: var(--error-wash); }

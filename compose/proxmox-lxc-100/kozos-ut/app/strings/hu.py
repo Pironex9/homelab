@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from app import clock
+
 S = {
     "login_failed": "Hibás felhasználónév vagy jelszó.",
     "login_locked": "A fiók ideiglenesen zárolva. Próbáld újra 15 perc múlva.",
@@ -16,6 +18,8 @@ S = {
     "future_date": "Jövőbeli dátumra még nem rögzíthetsz.",
     "bad_litres": "A litert számmal írd be, például 41,4.",
     "bad_total": "Az összeget így írd be: 71,99.",
+    "no_note": "Írd be, mi ez a tétel.",
+    "no_debtor": "Válaszd ki, ki tartozik vele.",
 }
 
 MONTHS = ("január", "február", "március", "április", "május", "június", "július",
@@ -38,6 +42,12 @@ def month_from(month: str) -> str:
     return name + ("től" if name.endswith("ber") else "tól")
 
 
+def month_of(month: str) -> str:
+    """"a decemberi", "az áprilisi" """
+    name = month_name(month)
+    return f"{'az' if name[0] in 'aáo' else 'a'} {name}i"
+
+
 def weekday(day: str) -> str:
     return WEEKDAYS[date.fromisoformat(day).weekday()]
 
@@ -47,8 +57,13 @@ def day_label(day: str) -> str:
     return f"{month_name(day)} {int(day[8:])}., {weekday(day)}"
 
 
-def number(value: Decimal) -> str:
-    return format(value.normalize(), "f").replace(".", ",")
+def stamp(utc: str) -> str:
+    """A now_utc() stamp in words: "január 25., 7:42" """
+    return f"{MONTHS[clock.local(utc).month - 1]} {clock.local(utc).day}., {clock.local_time(utc)}"
+
+
+def number(value: Decimal | str) -> str:
+    return format(Decimal(value).normalize(), "f").replace(".", ",")
 
 
 def number1(value: Decimal) -> str:

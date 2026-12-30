@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Egyéb tétel · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/month/{{ ym }}" aria-label="Vissza a hónaphoz">{{ icon("left") }}</a>
+  <h1>Egyéb tétel</h1>
+</header>
+<main>
+  <form class="form" method="post" action="/extras">
+    <input type="hidden" name="form_id" value="{{ f.form_id }}">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label for="note">Mi ez?</label>
+    <input id="note" name="note" maxlength="200" autocomplete="off" required placeholder="parkolás, csak odafelé mentünk" value="{{ f.note or '' }}">
+    <div class="pair">
+      <div>
+        <label for="amount">Összeg, €</label>
+        <input id="amount" name="amount" inputmode="decimal" autocomplete="off" required placeholder="2,00" value="{{ f.amount or '' }}">
+      </div>
+      <div>
+        <label for="date">Dátum</label>
+        <input id="date" name="date" type="date" max="{{ today }}" required value="{{ f.date }}">
+      </div>
+    </div>
+    <p class="hint">Annyit írj be, amennyivel a másik tartozik. Ha feleztek, akkor a felét.</p>
+    <fieldset class="seg">
+      <legend>Ki tartozik vele?</legend>
+      <div>{% for id, label in people %}<label><input type="radio" name="owed_by" value="{{ id }}" required{% if f.owed_by == id | string %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+    </fieldset>
+    <button class="btn" type="submit">Mentés</button>
+  </form>
+</main>
+{% endblock %}

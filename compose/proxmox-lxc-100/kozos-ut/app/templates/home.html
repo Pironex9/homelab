@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon %}
 {% from "partials/choice.html" import choice_card, car_label %}
+{% from "partials/debt.html" import debt %}
 {% set labels = {"shared_km": "közös út", "wear": "kopás", "petrol_use": "kezdő fogyasztás",
                  "petrol_price": "kezdő benzinár", "electric_use": "a villanyautó fogyasztása",
                  "electric_price": "a töltés ára"} %}
@@ -8,7 +9,7 @@
 {% block body %}
 <header class="topbar">
   <span class="topbar__name">Közös út</span>
-  <span class="topbar__month">{{ today | month }}</span>
+  <a class="topbar__month" href="/month/{{ today[:7] }}">{{ today | month }}</a>
   <button class="icon-btn" popovertarget="menu" aria-label="Menü">{{ icon("menu") }}</button>
 </header>
 {% include "partials/menu.html" %}
@@ -22,12 +23,8 @@
     <p>Még nincs beállítva. A napokat már rögzítheted, az összegek később jelennek meg.</p>
     {% endif %}
   </section>
-  {% elif balance > 0 %}
-  <h1 class="statement">{{ other.name }} eddig <span class="num"><strong>{{ balance | eur }}</strong>-val</span> tartozik.</h1>
-  {% elif balance < 0 %}
-  <h1 class="statement">Eddig <span class="num"><strong>{{ -balance | eur }}</strong>-val</span> tartozol.</h1>
   {% else %}
-  <h1 class="statement">Nincs tartozás.</h1>
+  <h1 class="statement">{{ debt(balance, other, so_far=True) }}</h1>
   {% endif %}
 
   {% if older %}
@@ -49,6 +46,7 @@
       {%- else %}Kinek az autójával mentek?{% endif -%}
     </p>
     {{ choice_card(today, day, me, other, amounts, "/today") }}
+    {% if amounts %}<a class="why" href="/price/{{ today[:7] }}">Miből jön ki az ár?</a>{% endif %}
   </section>
 
   {% if recent %}
@@ -56,7 +54,7 @@
     {% for d, minor in recent %}
     <li>
       <span class="dot car-{{ d.car }}"></span>
-      <span>{{ d.date | day }}<small>{{ "külön mentetek" if d.car == "none" else car_label(d.car, me, other) }}{% if d.car == "electric" %} {{ icon("bolt", "villanyautó") }}{% endif %}</small></span>
+      <a href="/day/{{ d.date }}">{{ d.date | day }}<small>{{ "külön mentetek" if d.car == "none" else car_label(d.car, me, other) }}{% if d.car == "electric" %} {{ icon("bolt", "villanyautó") }}{% endif %}</small></a>
       {% if minor is not none %}<span class="num{% if minor %} days__sum{% endif %}">{{ minor | plus }}</span>{% endif %}
     </li>
     {% endfor %}

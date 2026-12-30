@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/choice.html" import car_label %}
+{% from "partials/debt.html" import debt %}
+{% block title %}{{ ym | month }} · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/" aria-label="Vissza">{{ icon("left") }}</a>
+  <h1>{{ ym | month }}</h1>
+  <nav class="steps" aria-label="Hónapok">
+    {% if before %}<a class="icon-btn" href="/month/{{ before }}" aria-label="{{ before | month }}">{{ icon("left") }}</a>{% endif %}
+    {% if after %}<a class="icon-btn" href="/month/{{ after }}" aria-label="{{ after | month }}">{{ icon("right") }}</a>{% endif %}
+  </nav>
+</header>
+<main>
+  {% if closed %}<p class="error" role="alert">Ez a hónap már ki van fizetve, ezért nem módosítható.</p>{% endif %}
+  {% if state %}
+  <p class="statement">{{ debt(balance, other) }}</p>
+  {% else %}
+  <p class="notice">Összeg még nincs, mert hiányzik egy beállítás.</p>
+  {% endif %}
+
+  {% set wide = weeks[0] | length %}
+  <div class="cal" style="--days:{{ wide }}">
+    {% for name in ["H", "K", "Sze", "Cs", "P", "Szo", "V"][:wide] %}<span class="cal__head" aria-hidden="true">{{ name }}</span>{% endfor %}
+    {% for week in weeks %}{% for date in week %}
+    {% if not date %}<span></span>
+    {% else %}
+    {% set car = recorded.get(date) %}
+    {% set label = (date | day) ~ ": " ~ (("Külön" if car == "none" else car_label(car, me, other)) if car else "üres") %}
+    {% if date > today or (state and state.paid) %}
+    <span class="cal__day{% if car %} car-{{ car }}{% elif date > today %} cal__day--later{% endif %}"{% if car %} role="img" aria-label="{{ label }}"{% endif %}>{{ date[8:] | int }}</span>
+    {% else %}
+    <a class="cal__day{% if car %} car-{{ car }}{% endif %}" href="/day/{{ date }}" aria-label="{{ label }}"{% if date == today %} aria-current="date"{% endif %}>{{ date[8:] | int }}</a>
+    {% endif %}
+    {% endif %}
+    {% endfor %}{% endfor %}
+  </div>
+
+  {% if state %}
+  <ul class="days">
+    {% for car, count, minor, sum in rows %}
+    <li>
+      <span class="dot car-{{ car }}"></span>
+      <a href="/price/{{ ym }}">{{ car_label(car, me, other) }}{% if car == "electric" %} {{ icon("bolt", "villanyautó") }}{% endif %}<small>{{ count }} nap, napi {{ minor | eur }}</small></a>
+      <span class="num days__sum">{{ sum | plus }}</span>
+    </li>
+    {% endfor %}
+    {% for e, minor in items %}
+    <li class="item">
+      <span class="dot dot--item"></span>
+      <span>{{ e.note }}<small>{{ e.date | day }}</small></span>
+      <span class="num days__sum">{{ minor | plus }}</span>
+      {% if not state.paid %}
+      <form method="post" action="/extras/{{ e.id }}/delete" data-confirm="Törlöd ezt a tételt: {{ e.note }}?">
+        <button class="icon-btn" aria-label="Törlés: {{ e.note }}">{{ icon("trash") }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not (state and state.paid) %}<a class="btn btn--quiet btn--wide" href="/extras?month={{ ym }}">Egyéb tétel hozzáadása</a>{% endif %}
+</main>
+{% endblock %}

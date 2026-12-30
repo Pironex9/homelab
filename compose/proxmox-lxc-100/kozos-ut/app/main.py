@@ -15,7 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import backup, clock, config, migrate, money
 from app.db import Database
-from app.routers import api, auth, home, refuels, settings as settings_router
+from app.routers import api, auth, home, month, refuels, settings as settings_router
 from app.strings import hu
 
 BASE_DIR = Path(__file__).parent
@@ -35,7 +35,8 @@ async def lifespan(app: FastAPI):
         eur=money.fmt_eur, plus=money.fmt_plus, km=money.fmt_km, num=hu.number,
         num1=hu.number1, litres=hu.litres,
         month=hu.month_label, month_name=hu.month_name, month_from=hu.month_from,
-        day=hu.day_label, time=clock.local_time)
+        month_of=hu.month_of,
+        day=hu.day_label, time=clock.local_time, stamp=hu.stamp)
     task = asyncio.create_task(
         backup.nightly_task(settings.db_path, settings.backup_dir))
     yield
@@ -93,6 +94,7 @@ async def origin_guard(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(home.router)
+app.include_router(month.router)
 app.include_router(settings_router.router)
 app.include_router(refuels.router)
 app.include_router(api.router)

@@ -46,6 +46,31 @@ def prices(s: Session, month: str) -> Prices:
         pricing.electric_energy(r["electric_use"], r["electric_price"]))
 
 
+def breakdown(s: Session, month: str) -> dict[str, dict]:
+    """Every number behind a day price, as plain strings and integers: a paid
+    month stores this as JSON."""
+    p = prices(s, month)
+
+    def one(car: str) -> dict:
+        energy: pricing.Energy = getattr(p, car)
+        half = p.day_minor(car)
+        # The page has to add up to the price that is charged, so the rounding
+        # cent lands on whichever part is larger.
+        wear_minor = pricing.to_cents(2 * p.shared_km * p.wear)
+        energy_minor = pricing.to_cents(2 * p.shared_km * energy.cents_per_km)
+        if energy_minor >= wear_minor:
+            energy_minor = 2 * half - wear_minor
+        else:
+            wear_minor = 2 * half - energy_minor
+        return {"shared_km": str(p.shared_km),
+                "use_per_100": str(energy.use_per_100.quantize(Decimal("0.01"))),
+                "unit_price": str(energy.unit_price.quantize(Decimal("0.001"))),
+                "energy_minor": energy_minor, "wear": str(p.wear), "wear_minor": wear_minor,
+                "total_minor": 2 * half, "half_minor": half,
+                "measured_month": energy.measured_month}
+    return {"petrol": one("petrol"), "electric": one("electric")}
+
+
 def days(s: Session, month: str) -> list[Day]:
     return list(s.scalars(select(Day).where(Day.date.startswith(month)).order_by(Day.date)))
 

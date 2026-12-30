@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/choice.html" import car_label %}
+{% block title %}Napi ár · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/month/{{ ym }}" aria-label="Vissza a hónaphoz">{{ icon("left") }}</a>
+  <h1>Napi ár, {{ ym | month_name }}</h1>
+</header>
+<main>
+  {% for car, c in cars %}
+  {% set petrol = car == "petrol" %}
+  <section class="price">
+    <h2><span class="dot car-{{ car }}"></span>{{ car_label(car, me, other) }}{% if not petrol %} {{ icon("bolt", "villanyautó") }}{% endif %}</h2>
+    <dl>
+      <div><dt>{{ "Benzin" if petrol else "Áram" }}<small>{{ c.use_per_100 | num }} {{ "l" if petrol else "kWh" }}/100 km, {{ c.unit_price | num }} €/{{ "l" if petrol else "kWh" }}
+        {%- if petrol %}, {% if c.measured_month %}{{ c.measured_month | month_of }} tankolásokból{% else %}kezdőérték{% endif %}{% endif %}</small></dt><dd>{{ c.energy_minor | eur }}</dd></div>
+      <div><dt>Kopás<small>{{ c.wear | num }} cent/km</small></dt><dd>{{ c.wear_minor | eur }}</dd></div>
+      <div><dt>Oda-vissza összesen<small>{{ c.shared_km | num }} km oda, {{ c.shared_km | num }} km vissza</small></dt><dd>{{ c.total_minor | eur }}</dd></div>
+      <div class="price__half"><dt>Az utas fele egy napra</dt><dd>{{ c.half_minor | eur }}</dd></div>
+    </dl>
+  </section>
+  {% endfor %}
+  <p class="hint">Csak a közös szakasz számít. Biztosítás, adó és a kocsi ára nincs benne.</p>
+</main>
+{% endblock %}

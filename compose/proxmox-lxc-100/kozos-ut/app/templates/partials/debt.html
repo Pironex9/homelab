@@ -1,0 +1,7 @@
+{# One signed amount in the viewer's own words: positive means they get money. #}
+{% macro debt(minor, other, so_far=False) -%}
+{%- set sum %}<span class="num"><strong>{{ minor | abs | eur }}</strong>-val</span>{% endset -%}
+{%- if minor > 0 %}{{ other.name }} {% if so_far %}eddig {% endif %}{{ sum }} tartozik.
+{%- elif minor < 0 %}{% if so_far %}Eddig {% endif %}{{ sum }} tartozol.
+{%- else %}Nincs tartozás.{% endif -%}
+{%- endmacro %}

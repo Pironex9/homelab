@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/choice.html" import choice_card %}
+{% block title %}{{ date | day }} · Közös út{% endblock %}
+{% block body %}
+<header class="topbar topbar--sub">
+  <a class="icon-btn icon-btn--back" href="/month/{{ ym }}" aria-label="Vissza a hónaphoz">{{ icon("left") }}</a>
+  <h1>{{ date | day }}</h1>
+</header>
+<main>
+  <section class="today">
+    <p class="today__state">
+      {%- if day %}Rögzítve: {{ names[day.updated_by] }}, {{ day.updated_at | stamp }}
+      {%- else %}Kinek az autójával mentetek?{% endif -%}
+    </p>
+    {{ choice_card(date, day, me, other, amounts, "/day/" ~ date) }}
+    {% if amounts %}<a class="why" href="/price/{{ ym }}">Miből jön ki az ár?</a>{% endif %}
+  </section>
+</main>
+{% endblock %}
