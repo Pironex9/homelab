@@ -1,7 +1,9 @@
 # Kozos ut: commute cost sharing for two - design
 
 **Date:** 2026-12-30
-**Status:** draft, waiting for the owner's review. Nothing is built.
+**Status:** approved design (2026-12-30, after a grilling pass). Nothing is built.
+**Needed by:** 2027-01-15 (Friday), the first shared day. Phase 1 has to be live by
+then; if it is late, missed days are filled in from the month view.
 **Name:** `kozos-ut` - directory, container, database and URL
 
 Real distances, names and places are settings in the database and stay out of
@@ -221,7 +223,7 @@ Where a wrong answer is silent:
 ## 10. Phases
 
 1. Everything except section 7, with the reminder. Usable alone, three numbers
-   typed per refuel.
+   typed per refuel. Live by 2027-01-15.
 2. The Haztartas link, once Haztartas phase 2 is live.
 
 Later, only if missed: a reminder for the colleague too, a "saved this year"
