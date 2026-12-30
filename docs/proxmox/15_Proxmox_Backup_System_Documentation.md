@@ -1,5 +1,5 @@
 **Date:** 2026-02-11
-**Updated:** 2026-10-21
+**Updated:** 2026-12-30
 **Hostname:** pve
 **IP address:** 192.168.0.109
 
@@ -166,6 +166,8 @@ Runs Sundays at 11:00 and 19:00. If Nobara is offline, it logs and skips.
 The 11:00 run skipping is normal, not a fault - Nobara is a desktop and is usually still off in the morning. That is exactly why there is a second attempt at 19:00. Both 2026-08-02 and 2026-08-09 followed this pattern: `NFS not mounted, skipping` at 11:00, full sync at 19:00.
 
 While Nobara is off, the soft mount retries in the background and fills the journal with `nfs: server 192.168.0.100 not responding, timed out` (~600/hour), and `mountpoint /mnt/pve/nobara-backup` returns `Input/output error` rather than a clean "is not a mountpoint". Both are expected noise from `soft,x-systemd.automount` and recover on their own when Nobara boots. Do not "fix" this by unmounting or by switching to a hard mount.
+
+The mount recovers, a sync that was already running does not. If Nobara reboots mid-copy, that rsync hangs until the machine is back and then fails with `Bad file descriptor (9)`, and the 19:00 slot is skipped because the first run still holds the lock. This happened on 2026-12-27; the manual catch-up is in the `sync-to-nobara.sh` section of [scripts/README.md](https://github.com/Pironex9/homelab/blob/main/scripts/README.md#sync-to-nobarash).
 
 ### NFS mount
 See `15_NFS-Setup_Documentation.md` for mount configuration.

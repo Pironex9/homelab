@@ -572,6 +572,33 @@ pve's `/etc/fstab` is 3 seconds, not 30. The full measurement, including the two
 signals that look like evidence and are not, is in
 [14 - NFS Setup](../docs/proxmox/14_NFS-Setup_Documentation.md#timeo-is-in-deciseconds-which-cost-four-weekly-syncs).
 
+### When the desktop reboots in the middle of a run
+
+On 2026-12-27 the desktop was rebooted six minutes into the 11:00 run. The rsync did
+not give up: it hung until the machine answered again at 20:47, and only then failed.
+
+```
+rsync: [receiver] write failed on "...tar.zst": Bad file descriptor (9)
+Sync done (rc=1)
+```
+
+It held the lock the whole time, so the 19:00 slot was skipped as well, and the VM
+dumps on the desktop stayed a week old. The next Sunday run catches up by itself if
+the desktop is on. To catch up sooner, start it by hand on pve, as a unit so it does not end with
+the SSH session:
+
+```bash
+systemd-run --unit=nobara-sync-manual /root/sync-to-nobara.sh
+systemctl is-active nobara-sync-manual
+```
+
+That run moved 531 GB of dumps in just under 3 hours. Leave the desktop on, and in
+Linux, until it ends.
+
+**A green monitor does not prove a copy.** The skip path pings `up` too, so weeks with
+the desktop off stay green. The proof is `Sync done (rc=0)` in
+`/var/log/nobara-sync.log`.
+
 ## install-lan-ca-windows.ps1
 
 Makes `https://<service>.lan` trusted on a Windows machine. The `.lan` certs are
