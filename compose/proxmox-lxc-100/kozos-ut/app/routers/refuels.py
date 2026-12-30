@@ -20,10 +20,10 @@ class Typed:
 
     def __init__(self, form_id: str = Form(""), date: str = Form(""), litres: str = Form(""),
                  total: str = Form(""), odometer: str = Form(""), tank: str = Form("full"),
-                 skip: str = Form(""), asked: str = Form(""), confirm: str = Form("")):
+                 skip: str = Form(""), answer: list[str] = Form([])):
         self.form_id, self.date, self.litres, self.total = form_id, date, litres, total
         self.odometer, self.tank, self.skip = odometer, tank, skip
-        self.asked, self.confirm = asked, confirm
+        self.answers = dict(a.rsplit("=", 1) for a in answer if "=" in a)
 
     def fields(self) -> dict:
         try:
@@ -38,9 +38,7 @@ class Typed:
             raise refuels.Refused(S["bad_total"]) from None
         return dict(date=self.date, typed_odometer=self.odometer, millilitres=millilitres,
                     total_minor=total_minor, is_full=self.tank != "part",
-                    skip=bool(self.skip), today=clock.today(),
-                    confirmed=self.asked if self.confirm else "",
-                    missed=self.confirm == "skip")
+                    skip=bool(self.skip), today=clock.today(), answers=self.answers)
 
 
 def _blank() -> dict:

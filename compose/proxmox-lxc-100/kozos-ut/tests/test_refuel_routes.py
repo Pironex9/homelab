@@ -74,27 +74,53 @@ def test_a_strange_use_asks_first(app, petrol):
     assert len(rows(app)) == 3
 
 
-def asked(response):
-    return re.search(r'name="asked" value="([^"]+)"', response.text)[1]
+def answers(response, choice):
+    """What the button sends: earlier answers and this one."""
+    kept = re.findall(r'type="hidden" name="answer" value="([^"]+)"', response.text)
+    return kept + [re.search(rf'<button[^>]*name="answer" value="([^"]+={choice})"',
+                             response.text)[1]]
 
 
 def test_save_as_it_is(app, petrol):
-    token = asked(send(petrol, litres="20,5"))
-    assert send(petrol, litres="20,5", asked=token, confirm="yes").status_code == 303
+    r = send(petrol, litres="20,5")
+    assert send(petrol, litres="20,5", answer=answers(r, "yes")).status_code == 303
     assert rows(app)[-1].skip == 0
 
 
 def test_a_changed_number_is_asked_about_again(app, petrol):
-    token = asked(send(petrol, litres="20,5"))
-    r = send(petrol, litres="22", asked=token, confirm="yes")
+    sure = answers(send(petrol, litres="20,5"), "yes")
+    r = send(petrol, litres="22", answer=sure)
     assert r.status_code == 422 and "3,3 l/100 km" in text(r)
     assert len(rows(app)) == 3
 
 
+def test_a_corrected_number_is_saved_with_the_next_tap(app, petrol):
+    sure = answers(send(petrol, litres="20,5"), "yes")
+    r = send(petrol, answer=sure)   # 41,04 l now, nothing strange left
+    assert r.status_code == 422 and "változtak a számok" in text(r)
+    assert 'name="answer"' not in r.text
+    assert send(petrol).status_code == 303
+
+
 def test_missed_fill_button_saves_with_skip(app, petrol):
-    token = asked(send(petrol, litres="20,5"))
-    assert send(petrol, litres="20,5", asked=token, confirm="skip").status_code == 303
+    r = send(petrol, litres="20,5")
+    assert send(petrol, litres="20,5", answer=answers(r, "skip")).status_code == 303
     assert rows(app)[-1].skip == 1
+
+
+def test_two_questions_one_after_the_other(app, petrol):
+    late = dict(date="2026-12-26", odometer="300", litres="20", total="35,00")
+    first = send(petrol, **late)
+    second = send(petrol, **late, answer=answers(first, "yes"))
+    assert second.status_code == 422 and "180,0 l/100 km" in text(second)
+    assert send(petrol, **late, answer=answers(second, "skip")).status_code == 303
+    assert [(r.odometer, r.skip) for r in rows(app)][2:] == [(85300, 0), (85323, 1)]
+
+
+@pytest.mark.parametrize("junk", ["", "=", "x", "x=yes", "85985-662-20500=torolj"])
+def test_a_made_up_answer_answers_nothing(app, petrol, junk):
+    assert send(petrol, litres="20,5", answer=junk).status_code == 422
+    assert len(rows(app)) == 3
 
 
 def test_edit(app, petrol):

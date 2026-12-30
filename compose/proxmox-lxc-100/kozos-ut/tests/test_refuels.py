@@ -68,7 +68,7 @@ def test_more_than_25_percent_off_asks_first(s):
     assert len(refuels.rows(s)) == 3
     with pytest.raises(refuels.LooksWrong):
         add(s, "323", 46400, form_id="little")             # 4.64
-    add(s, "323", 77600, form_id="much", confirmed=asked.value.token)
+    add(s, "323", 77600, form_id="much", answers={asked.value.token: "yes"})
     assert len(refuels.rows(s)) == 4
 
 
@@ -129,7 +129,7 @@ def test_update_asks_too(s):
     with pytest.raises(refuels.LooksWrong) as asked:
         change(s, last, millilitres=20000)
     assert last.millilitres == 41400
-    change(s, last, millilitres=20000, confirmed=asked.value.token)
+    change(s, last, millilitres=20000, answers={asked.value.token: "yes"})
     assert last.millilitres == 20000
     change(s, last, millilitres=20000, total_minor=3600)   # asked and answered already
 
@@ -164,7 +164,7 @@ def test_missed_marks_the_interval_that_was_asked_about(s):
     late = dict(typed="300", ml=40000, date="2026-12-26")
     with pytest.raises(refuels.LooksWrong) as asked:
         add(s, **late)
-    add(s, **late, confirmed=asked.value.token, missed=True)
+    add(s, **late, answers={asked.value.token: "skip"})
     assert [(r.odometer, r.skip) for r in refuels.rows(s)] == [
         (84000, 0), (84655, 0), (85300, 0), (85323, 1)]
 
@@ -181,9 +181,9 @@ def test_a_yes_belongs_to_the_interval_it_was_asked_about(s):
     with pytest.raises(refuels.LooksWrong) as asked:
         add(s, "985", 20500)
     add(s, "86000", 5000, form_id="other", full=False)
-    for missed in (False, True):
+    for answer in ("yes", "skip"):
         with pytest.raises(refuels.LooksWrong):
-            add(s, "985", 20500, confirmed=asked.value.token, missed=missed)
+            add(s, "985", 20500, answers={asked.value.token: answer})
     assert [r.odometer for r in refuels.rows(s)][-1] == 86000
 
 
@@ -206,3 +206,56 @@ def test_a_deleted_refuel_sent_again_is_not_a_success(s):
     refuels.delete(s, add(s).id)
     with pytest.raises(days.AlreadySent):
         add(s)
+
+
+def ask(s, answers, **kw):
+    with pytest.raises(refuels.LooksWrong) as asked:
+        add(s, answers=answers, **kw)
+    return asked.value
+
+
+def test_two_strange_intervals_are_two_questions(s):
+    """20 l to 85 300, then 41.4 l over the last 23 km: 3.1 and 180."""
+    late = dict(typed="300", ml=20000, date="2026-12-26")
+    first = ask(s, {}, **late)
+    assert (first.closed_on, first.km) == ("2026-12-26", 645)
+    second = ask(s, {first.token: "yes"}, **late)
+    assert (second.closed_on, second.km) == ("2026-12-27", 23)
+    assert second.answered == {first.token: "yes"}
+    add(s, **late, answers={first.token: "yes", second.token: "skip"})
+    assert [(r.odometer, r.skip) for r in refuels.rows(s)][2:] == [(85300, 0), (85323, 1)]
+
+
+def test_an_accepted_interval_is_the_measure_of_the_next(s):
+    """4.0 accepted; the next one, 7.3, is far from that though not from 6.2."""
+    late = dict(typed="84755", ml=4000, date="2026-12-20")
+    first = ask(s, {}, **late)
+    second = ask(s, {first.token: "yes"}, **late)
+    assert second.reference == D(4000) / 1000
+    add(s, **late, answers={first.token: "skip"})   # skipped: 6.2 stays the measure
+    assert [r.skip for r in refuels.rows(s)] == [0, 0, 1, 0]
+
+
+def test_an_answer_to_a_question_that_is_gone_saves_nothing(s):
+    """The other tab changed what "985" means, and the new numbers look fine."""
+    question = ask(s, {}, typed="985", ml=60000)
+    add(s, "86000", 42000, form_id="other", date="2027-01-19")
+    for answer in ("yes", "skip"):
+        with pytest.raises(refuels.Refused):
+            add(s, "985", 60000, answers={question.token: answer})
+    assert refuels.rows(s)[-1].odometer == 86000
+
+
+def test_a_double_tap_on_missed_is_one_refuel(s):
+    late = dict(typed="300", ml=40000, date="2026-12-26")
+    answers = {ask(s, {}, **late).token: "skip"}
+    assert add(s, **late, answers=answers).id == add(s, **late, answers=answers).id
+
+
+def test_the_same_reading_written_in_another_way(s):
+    s.query(Refuel).delete()
+    first = add(s, "085985")
+    assert add(s, "085985").id == add(s, "85 985").id == add(s, "985").id == first.id
+    for other in ("5985", "185985", "986", "x"):
+        with pytest.raises(days.AlreadySent):
+            add(s, other)

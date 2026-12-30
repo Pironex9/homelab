@@ -151,8 +151,14 @@ broken file is an error.
 
 The `mv` takes `db.sqlite-wal` and `db.sqlite-shm` along and is not optional:
 SQLite replays any WAL it finds onto the `db.sqlite` next to it, the restored
-one included. To undo the restore, stop the container and move the files in
-`before-restore/` back. Delete that directory once the app looks right.
+one included. The same goes for undoing the restore:
+
+    docker stop kozos-ut
+    mkdir restored && mv db.sqlite* restored/
+    mv before-restore/* .
+    docker start kozos-ut
+
+Delete the directory that is left once the app looks right.
 
 ## Rollback a bad deploy
 

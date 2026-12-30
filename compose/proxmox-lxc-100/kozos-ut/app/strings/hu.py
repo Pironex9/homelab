@@ -19,6 +19,7 @@ S = {
     "bad_litres": "A litert számmal írd be, például 41,4.",
     "bad_total": "Az összeget így írd be: 71,99.",
     "odd_price": "Ez {price} €/l lenne. Nézd meg a litert és az összeget.",
+    "numbers_changed": "A kérdés óta változtak a számok. Nézd át őket, és nyomd meg a Mentést.",
     "refuel_sent": "Ezt az űrlapot más adatokkal már elmentetted. Ha azt javítanád, koppints "
                    "rá a listában. Ha ez egy másik tankolás, nyomd meg újra a Mentést.",
     "item_sent": "Ezt az űrlapot más adatokkal már elmentetted. Ha azt javítanád, előbb töröld "
