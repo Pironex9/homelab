@@ -137,10 +137,12 @@ car numbers.
 
 ## 5. Paying
 
-Once a month has ended, the person who is owed taps "Kifizetve". That freezes
-the month: amount and both day prices are stored, its days and items become
+Settled once a month (owner). Once a month has ended, the person who is owed taps
+"Kifizetve". The app first lists that month's unrecorded weekdays and asks whether
+they are really empty; no holiday calendar, a holiday is just one of them. Then it
+freezes the month: amount and both day prices are stored, its days and items become
 read-only. Undo deletes the frozen record and the month is live again. Money
-moves outside the app.
+moves outside the app, cash or transfer; no payment QR.
 
 ## 6. Haztartas link (phase 2)
 
@@ -201,6 +203,7 @@ Where a wrong answer is silent:
   with no closed interval, no refuels at all
 - odometer from three digits, including a rollover (85 982 then 565 is 86 565)
 - balance over unpaid months, both directions, with other items
+- the unrecorded weekday list before closing
 - a paid month does not move when a refuel, the wear or the distance changes
 - a rate set from February leaves an unpaid January alone
 - the colleague gets 403 on every refuel route; `/api/*` without the token is 401
