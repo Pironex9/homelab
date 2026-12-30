@@ -259,3 +259,32 @@ def test_the_same_reading_written_in_another_way(s):
     for other in ("5985", "185985", "986", "x"):
         with pytest.raises(days.AlreadySent):
             add(s, other)
+
+
+@pytest.mark.parametrize("first, then", [("yes", "skip"), ("skip", "yes")])
+def test_back_and_the_other_answer_is_not_a_success(s, first, then):
+    late = dict(typed="300", ml=40000, date="2026-12-26")
+    token = ask(s, {}, **late).token
+    add(s, **late, answers={token: first})
+    with pytest.raises(days.AlreadySent):
+        add(s, **late, answers={token: then})
+    assert refuels.rows(s)[-1].skip == (first == "skip")
+
+
+def test_an_interval_moved_to_another_month_is_another_question(s):
+    late = dict(typed="300", ml=40000, date="2026-12-26")
+    token = ask(s, {}, **late).token
+    change(s, refuels.rows(s)[-1], date="2027-01-03")
+    assert ask(s, {token: "skip"}, **late).closed_on == "2027-01-03"
+
+
+def test_a_double_tap_on_an_edit_is_one_edit(s):
+    last = refuels.rows(s)[-1]
+    typed = dict(millilitres=20000, total_minor=3500)
+    with pytest.raises(refuels.LooksWrong) as asked:
+        change(s, last, **typed)
+    for _ in range(2):
+        assert change(s, last, **typed, answers={asked.value.token: "yes"}).id == last.id
+    with pytest.raises(refuels.Refused):
+        change(s, last, **typed, answers={asked.value.token: "skip"})
+    assert last.skip == 0

@@ -117,6 +117,14 @@ def test_two_questions_one_after_the_other(app, petrol):
     assert [(r.odometer, r.skip) for r in rows(app)][2:] == [(85300, 0), (85323, 1)]
 
 
+def test_the_question_names_the_tank_when_it_is_another_one(app, petrol):
+    """Both on December 27: the date alone would not tell them apart."""
+    r = send(petrol, f"/refuels/{rows(app)[1].id}", date="2026-12-27", odometer="85000",
+             litres="62", total="108,50")
+    assert "12,8 l/100 km" in text(r) and "Egy másik tankolásnál (85 323 km" in text(r)
+    assert "Egy másik" not in text(send(petrol, litres="20,5"))
+
+
 @pytest.mark.parametrize("junk", ["", "=", "x", "x=yes", "85985-662-20500=torolj"])
 def test_a_made_up_answer_answers_nothing(app, petrol, junk):
     assert send(petrol, litres="20,5", answer=junk).status_code == 422

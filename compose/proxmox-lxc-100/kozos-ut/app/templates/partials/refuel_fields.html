@@ -3,7 +3,7 @@
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if question %}
 <div class="ask" role="alert">
-  <p>{% if question.closed_on != f.date %}A következő teli tanknál ({{ question.closed_on | day }}) ez{% else %}Ez{% endif %} <b class="num">{{ question.use_per_100 | num1 }} l/100 km</b> a szokásos {{ question.reference | num1 }} helyett. Kimaradt egy tankolás, vagy elírtál egy számot?</p>
+  <p>{% if question.other %}Egy másik tankolásnál ({{ question.other }} km, {{ question.closed_on | day }}) ez{% else %}Ez{% endif %} <b class="num">{{ question.use_per_100 | num1 }} l/100 km</b> a szokásos {{ question.reference | num1 }} helyett. Kimaradt egy tankolás, vagy elírtál egy számot?</p>
   {% for token, answer in question.answered.items() %}<input type="hidden" name="answer" value="{{ token }}={{ answer }}">{% endfor %}
   <div class="ask__row">
     <button class="btn btn--quiet" name="answer" value="{{ question.token }}=skip">Kimaradt egy tankolás</button>

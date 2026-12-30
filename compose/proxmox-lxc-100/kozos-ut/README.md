@@ -137,28 +137,52 @@ Off the container, the whole of LXC 100 is in the nightly Proxmox vzdump at
 
 ## Restore
 
-Look at the copy first (the host has no `sqlite3`, so the app does it). It
-prints `ok` with the number of recorded days and the last one; an empty or
-broken file is an error.
+Look at the copy first. The host has no `sqlite3`, so the app does it, in a
+container of its own because the broken one may not stay up. It prints `ok` with
+the number of recorded days and the last one; an empty or broken file is an
+error.
 
-    cd /srv/docker-data/kozos-ut
-    docker exec kozos-ut python -m app.cli check-backup daily-<stamp>.sqlite
-    docker stop kozos-ut
-    mkdir before-restore && mv db.sqlite* before-restore/
-    cp backup/daily-<stamp>.sqlite db.sqlite
-    chown 1000:1000 db.sqlite
-    docker start kozos-ut
+    docker run --rm -v /srv/docker-data/kozos-ut:/data -e KOZOS_UT_DATA=/data \
+      -e KOZOS_UT_SECRET_KEY=x -e KOZOS_UT_API_TOKEN=x \
+      "$(docker inspect -f '{{.Image}}' kozos-ut)" \
+      python -m app.cli check-backup daily-<stamp>.sqlite
 
-The `mv` takes `db.sqlite-wal` and `db.sqlite-shm` along and is not optional:
-SQLite replays any WAL it finds onto the `db.sqlite` next to it, the restored
-one included. The same goes for undoing the restore:
+Then, as root on the host. The parentheses belong to it: with them `set -e`
+stops at the first error without closing the shell.
 
-    docker stop kozos-ut
-    mkdir restored && mv db.sqlite* restored/
-    mv before-restore/* .
-    docker start kozos-ut
+    (
+      set -e
+      cd /srv/docker-data/kozos-ut
+      cp backup/daily-<stamp>.sqlite restored.sqlite
+      docker stop kozos-ut
+      aside=aside-$(date +%Y%m%d-%H%M%S)
+      mkdir "$aside"
+      mv db.sqlite* "$aside"/
+      mv restored.sqlite db.sqlite
+      chown 1000:1000 db.sqlite
+      docker start kozos-ut
+    )
 
-Delete the directory that is left once the app looks right.
+The first `mv` takes `db.sqlite-wal` and `db.sqlite-shm` along and is not
+optional: SQLite replays any WAL it finds onto the `db.sqlite` next to it, the
+restored one included. To undo the restore, bring the files of that directory
+back the same way:
+
+    (
+      set -e
+      cd /srv/docker-data/kozos-ut
+      ls aside-<time>/db.sqlite
+      docker stop kozos-ut
+      aside=aside-$(date +%Y%m%d-%H%M%S)
+      mkdir "$aside"
+      mv db.sqlite* "$aside"/
+      cp aside-<time>/db.sqlite* .
+      chown 1000:1000 db.sqlite*
+      docker start kozos-ut
+    )
+
+Nothing is overwritten or used up either way. Delete the `aside-*` directories
+once the app looks right.
 
 ## Rollback a bad deploy
 
